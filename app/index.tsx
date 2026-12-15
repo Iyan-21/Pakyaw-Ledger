@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  AppState,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -54,6 +55,9 @@ export default function OnboardingScreen() {
   const [workerListings, setWorkerListings] = useState<WorkerListing[]>([]);
   const [listingsLoading, setListingsLoading] = useState(false);
   const [listingsError, setListingsError] = useState('');
+  const [liveSessionExpiresAt, setLiveSessionExpiresAt] = useState<string | null>(null);
+  const [liveSessionMessage, setLiveSessionMessage] = useState('');
+  const [liveSessionLoading, setLiveSessionLoading] = useState(false);
 
   const tradeColor = useMemo(() => TRADES.find((item) => item.label === trade)?.color ?? COLORS.teal, [trade]);
 
@@ -78,6 +82,40 @@ export default function OnboardingScreen() {
   useEffect(() => {
     if (screen === 'home' && role === 'homeowner') void loadWorkerListings();
   }, [screen, role]);
+
+  useEffect(() => {
+    if (!supabase || !liveSessionExpiresAt) return;
+    const stopForBackground = () => {
+      void supabase.rpc('stop_worker_live_session').then(({ error }) => {
+        if (!error) {
+          setLiveSessionExpiresAt(null);
+          setLiveSessionMessage('Session stopped because the app went to the background. No GPS was used.');
+        }
+      });
+    };
+    if (Platform.OS === 'web') {
+      const listener = () => { if (document.hidden) stopForBackground(); };
+      document.addEventListener('visibilitychange', listener);
+      return () => document.removeEventListener('visibilitychange', listener);
+    }
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') stopForBackground();
+    });
+    return () => subscription.remove();
+  }, [liveSessionExpiresAt]);
+
+  useEffect(() => {
+    if (!liveSessionExpiresAt) return;
+    const delay = Math.max(0, new Date(liveSessionExpiresAt).getTime() - Date.now());
+    const timer = setTimeout(() => {
+      if (supabase) {
+        void supabase.rpc('stop_worker_live_session');
+      }
+      setLiveSessionExpiresAt(null);
+      setLiveSessionMessage('Session expired automatically. No GPS was used.');
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [liveSessionExpiresAt]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -301,10 +339,20 @@ export default function OnboardingScreen() {
     setAuthMode('sign-up');
     setWorkerListings([]);
     setListingsError('');
+    setLiveSessionExpiresAt(null);
+    setLiveSessionMessage('');
   }
 
   async function signOut() {
     if (supabase) {
+      if (liveSessionExpiresAt) {
+        const { error: sessionError } = await supabase.rpc('stop_worker_live_session');
+        if (sessionError) {
+          Alert.alert('Could not stop the privacy session', sessionError.message);
+          return;
+        }
+        setLiveSessionExpiresAt(null);
+      }
       const { error } = await supabase.auth.signOut();
       if (error) {
         Alert.alert('Could not sign out', error.message);
@@ -316,6 +364,14 @@ export default function OnboardingScreen() {
 
   async function changeAvailability(status: Availability) {
     if (supabase) {
+      if (status === 'off' && liveSessionExpiresAt) {
+        const { error: sessionError } = await supabase.rpc('stop_worker_live_session');
+        if (sessionError) {
+          Alert.alert('Could not stop the privacy session', sessionError.message);
+          return;
+        }
+        setLiveSessionExpiresAt(null);
+      }
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (authError || !authData.user) {
         Alert.alert('Sign in required', 'Sign in again to update availability.');
@@ -337,9 +393,37 @@ export default function OnboardingScreen() {
         if (locationError) {
           Alert.alert('Availability changed, but location preference was not reset', locationError.message);
         }
+        setLocationMode('static');
       }
     }
     setAvailability(status);
+  }
+
+  async function startPrivacyControlSession() {
+    if (!supabase || liveSessionLoading) return;
+    setLiveSessionLoading(true);
+    setLiveSessionMessage('');
+    const { data, error } = await supabase.rpc('start_worker_live_session', { p_duration_minutes: 1 });
+    if (error) {
+      setLiveSessionMessage(`Could not start session: ${error.message}`);
+    } else {
+      setLiveSessionExpiresAt(String(data));
+      setLiveSessionMessage('One-minute control test active. No GPS or location data is collected.');
+    }
+    setLiveSessionLoading(false);
+  }
+
+  async function stopPrivacyControlSession() {
+    if (!supabase || liveSessionLoading) return;
+    setLiveSessionLoading(true);
+    const { error } = await supabase.rpc('stop_worker_live_session');
+    if (error) {
+      setLiveSessionMessage(`Could not stop session: ${error.message}`);
+    } else {
+      setLiveSessionExpiresAt(null);
+      setLiveSessionMessage('Session stopped. No GPS was used.');
+    }
+    setLiveSessionLoading(false);
   }
 
   return (
@@ -422,14 +506,15 @@ export default function OnboardingScreen() {
             <View style={styles.successMark}><Text style={styles.successGlyph}>✓</Text></View>
             <Text style={styles.eyebrow}>{supabase ? role === 'worker' ? 'WORKER PROFILE' : 'HOMEOWNER ACCOUNT' : 'PHASE 1 DEMO'}</Text>
             <Text style={styles.title}>You’re ready,{ '\n' }{name.trim() || 'neighbor'}.</Text>
-            <Text style={styles.lead}>{role === 'worker' ? supabase ? 'Your worker profile and availability are saved to your account. Location sharing is not active in this build.' : 'Your worker profile is set up for the demo. Your chosen trade is ready for the next phase.' : 'Your homeowner account is ready. Explore how the app will help you find trusted local workers.'}</Text>
+            <Text style={styles.lead}>{role === 'worker' ? supabase ? 'Your worker profile and availability are saved to your account. GPS is disabled; live session controls below do not collect location.' : 'Your worker profile is set up for the demo. Your chosen trade is ready for the next phase.' : 'Your homeowner account is ready. Explore how the app will help you find trusted local workers.'}</Text>
             {role === 'worker' ? <>
               <View style={styles.workerPreview}><View style={[styles.avatar, { backgroundColor: tradeColor }]}><Text style={styles.avatarText}>{name.trim().slice(0, 1).toUpperCase() || 'W'}</Text></View><View style={styles.flex}><Text style={styles.cardTitle}>{name.trim() || 'Your worker profile'}</Text><Text style={styles.smallMuted}>{trade} · {price}</Text><Text style={styles.available}><Text style={{ color: availability === 'available' ? COLORS.green : availability === 'busy' ? COLORS.amber : COLORS.muted }}>●</Text> {availability === 'available' ? 'Available for requests' : availability === 'busy' ? 'Busy · not taking requests' : 'Off · hidden from requests'}</Text></View></View>
               <Text style={styles.sectionTitle}>Availability</Text>
               <Text style={styles.smallMuted}>{supabase ? 'Choose whether your worker listing appears open to requests. This setting is saved to your account.' : 'Choose whether neighbors can send you a request. This is temporary demo state and is not shared online.'}</Text>
               <View style={styles.availabilityOptions}>{(['available', 'busy', 'off'] as const).map((status) => <Pressable key={status} onPress={() => { void changeAvailability(status); }} style={[styles.availabilityOption, availability === status && styles.modeActive]}><Text style={styles.cardTitle}>{status === 'available' ? 'Available' : status === 'busy' ? 'Busy' : 'Off'}</Text><Text style={styles.smallMuted}>{status === 'available' ? 'Show as open to requests' : status === 'busy' ? 'Show that you are occupied' : 'Hide your profile from requests'}</Text></Pressable>)}</View>
-              <Button label={serviceArea ? 'Change approximate service area' : 'Set approximate service area'} secondary onPress={() => { setLocationMode('static'); setPrivacyAccepted(false); setScreen('location'); }} />
+              <Button label="Manage location preferences" secondary onPress={() => { setPrivacyAccepted(false); setScreen('location'); }} />
               <View style={styles.privacyCard}><Text style={styles.privacyTitle}>Location privacy</Text><Text style={styles.smallMuted}>Saved area: {serviceArea ? SERVICE_AREAS.find((area) => area.id === serviceArea)?.label : 'Not set'}. No exact coordinates are stored; GPS and live sharing are not implemented.</Text></View>
+              {supabase && locationMode === 'live' && availability !== 'off' ? <View style={styles.privacyCard}><Text style={styles.privacyTitle}>Live session safeguards · test only</Text><Text style={styles.smallMuted}>This checks opt-in, expiry, and stop controls. It stores only an expiry timestamp. No GPS or location data is collected, and homeowners cannot see or follow this session.</Text>{liveSessionExpiresAt ? <Text style={styles.cardTitle}>Control session expires {new Date(liveSessionExpiresAt).toLocaleTimeString()}</Text> : null}{liveSessionMessage ? <Text style={styles.smallMuted}>{liveSessionMessage}</Text> : null}{liveSessionExpiresAt ? <Button label={liveSessionLoading ? 'Stopping…' : 'Stop session now'} onPress={stopPrivacyControlSession} disabled={liveSessionLoading} /> : <Button label={liveSessionLoading ? 'Starting…' : 'Start 1-minute expiry test'} onPress={startPrivacyControlSession} disabled={liveSessionLoading} />}</View> : null}
             </> : <><Text style={styles.sectionTitle}>Popular services</Text><View style={styles.tradeGrid}>{TRADES.map((item) => <View key={item.label} style={styles.tradeOption}><Text style={styles.tradeIcon}>{item.icon}</Text><Text style={styles.tradeText}>{item.label}</Text></View>)}</View><View style={styles.privacyCard}><Text style={styles.cardTitle}>Trust before the job</Text><Text style={styles.smallMuted}>Browse workers by trade, see clear price ranges, and review customer-confirmed work.</Text></View></>}
             {role === 'homeowner' ? <>
               <Text style={styles.sectionTitle}>Workers taking requests</Text>
