@@ -13,13 +13,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../lib/supabase';
 import LocationMap from '../components/LocationMap';
+import { SERVICE_AREAS, type ServiceArea } from '../constants/serviceAreas';
 
 type Role = 'homeowner' | 'worker';
 type Trade = 'Plumber' | 'Electrician' | 'Aircon cleaner' | 'Carpenter';
 type LocationMode = 'static' | 'live';
 type Availability = 'available' | 'busy' | 'off';
 type Screen = 'role' | 'welcome' | 'account' | 'worker' | 'location' | 'home';
-type WorkerListing = { user_id: string; display_name: string; trade: string; skills: string; price_range: string; introduction: string; availability: Availability };
+type WorkerListing = { user_id: string; display_name: string; trade: string; skills: string; price_range: string; introduction: string; availability: Availability; service_area: ServiceArea | null };
 
 const COLORS = {
   ink: '#14201E', muted: '#54675F', line: '#D3DFDA', paper: '#FFFFFF', canvas: '#E8F0ED',
@@ -44,7 +45,7 @@ export default function OnboardingScreen() {
   const [price, setPrice] = useState('₱500 – ₱2,000');
   const [bio, setBio] = useState('');
   const [locationMode, setLocationMode] = useState<LocationMode>('static');
-  const [pinSet, setPinSet] = useState(false);
+  const [serviceArea, setServiceArea] = useState<ServiceArea | null>(null);
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [availability, setAvailability] = useState<Availability>('available');
   const [authMode, setAuthMode] = useState<'sign-up' | 'sign-in'>('sign-up');
@@ -62,7 +63,7 @@ export default function OnboardingScreen() {
     setListingsError('');
     const { data, error } = await supabase
       .from('worker_profiles')
-      .select('user_id, display_name, trade, skills, price_range, introduction, availability')
+      .select('user_id, display_name, trade, skills, price_range, introduction, availability, service_area')
       .in('availability', ['available', 'busy'])
       .order('display_name');
     if (error) {
@@ -93,7 +94,7 @@ export default function OnboardingScreen() {
       setName(profile.display_name);
       if (profile.role === 'worker') {
         const { data: workerProfile } = await supabase.from('worker_profiles')
-          .select('trade, skills, price_range, introduction, availability')
+          .select('trade, skills, price_range, introduction, availability, service_area')
           .eq('user_id', authData.user.id)
           .maybeSingle();
         if (!active) return;
@@ -103,6 +104,7 @@ export default function OnboardingScreen() {
           setPrice(workerProfile.price_range);
           setBio(workerProfile.introduction);
           setAvailability(workerProfile.availability as Availability);
+          setServiceArea(workerProfile.service_area as ServiceArea | null);
           const { data: locationSettings } = await supabase.from('worker_location_settings')
             .select('mode')
             .eq('user_id', authData.user.id)
@@ -196,7 +198,7 @@ export default function OnboardingScreen() {
         if (accountRole === 'worker') {
           const { data: workerProfile, error: workerReadError } = await supabase
             .from('worker_profiles')
-            .select('trade, skills, price_range, introduction, availability')
+            .select('trade, skills, price_range, introduction, availability, service_area')
             .eq('user_id', data.user.id)
             .maybeSingle();
           if (workerReadError) {
@@ -209,6 +211,7 @@ export default function OnboardingScreen() {
             setPrice(workerProfile.price_range);
             setBio(workerProfile.introduction);
             setAvailability(workerProfile.availability as Availability);
+            setServiceArea(workerProfile.service_area as ServiceArea | null);
             const { data: locationSettings } = await supabase
               .from('worker_location_settings')
               .select('mode')
@@ -237,8 +240,8 @@ export default function OnboardingScreen() {
   }
 
   async function finishWorkerSetup() {
-    if (!pinSet && locationMode === 'static') {
-      Alert.alert('Choose your service location', 'Place your default fixed pin on the sample map.');
+    if (!serviceArea && locationMode === 'static') {
+      Alert.alert('Choose your service area', 'Select a broad service area on the map. No exact pin or coordinates are saved.');
       return;
     }
     if (!privacyAccepted) {
@@ -261,6 +264,7 @@ export default function OnboardingScreen() {
         price_range: price.trim(),
         introduction: bio.trim(),
         availability,
+        service_area: serviceArea,
       }, { onConflict: 'user_id' });
       if (workerError) {
         Alert.alert('Could not save worker profile', workerError.message);
@@ -292,7 +296,7 @@ export default function OnboardingScreen() {
     setBio('');
     setLocationMode('static');
     setPrivacyAccepted(false);
-    setPinSet(false);
+    setServiceArea(null);
     setAvailability('available');
     setAuthMode('sign-up');
     setWorkerListings([]);
@@ -405,9 +409,9 @@ export default function OnboardingScreen() {
             <Text style={styles.eyebrow}>WORKER · STEP 3 OF 3</Text>
             <Text style={styles.title}>Choose how customers{ '\n' }can find you.</Text>
             <Text style={styles.lead}>Fixed service area is selected by default. This build does not use GPS or share a live location.</Text>
-            <View style={styles.privacyCard}><Text style={styles.privacyTitle}>Location privacy, in plain language</Text><Text style={styles.smallMuted}>This sample map is illustrative. It does not save a pin or coordinates. Live location is not implemented, so customers cannot track you.</Text><Text style={styles.privacyLegal}>Privacy notice · Data Privacy Act of 2012 (RA 10173)</Text></View>
-            <Pressable onPress={() => setLocationMode('static')} style={[styles.modeCard, locationMode === 'static' && styles.modeActive]}><View style={[styles.radio, locationMode === 'static' && styles.radioOn]} /><View style={styles.flex}><Text style={styles.cardTitle}>Fixed service area <Text style={styles.recommended}>DEFAULT</Text></Text><Text style={styles.smallMuted}>A future map will let you choose an approximate area. This sample pin is not saved.</Text></View></Pressable>
-            {locationMode === 'static' && <><View style={styles.mapPreview}><LocationMap onChoose={() => setPinSet(true)} /><Text style={styles.mapCaption}>{pinSet ? 'Sample area selected · no pin saved' : 'Cebu City · sample marker only'}</Text><Pressable style={styles.mapButton} onPress={() => setPinSet(true)}><Text style={styles.mapButtonText}>{pinSet ? 'Area selected' : 'Select this sample area'}</Text></Pressable></View><Text style={styles.mapAttribution}>Map data © OpenStreetMap contributors</Text></>}
+            <View style={styles.privacyCard}><Text style={styles.privacyTitle}>Location privacy, in plain language</Text><Text style={styles.smallMuted}>Your selected broad zone is saved. The app does not save a pin or latitude/longitude. Homeowners see only the zone name; live tracking is not implemented.</Text><Text style={styles.privacyLegal}>Privacy notice · Data Privacy Act of 2012 (RA 10173)</Text></View>
+            <Pressable onPress={() => setLocationMode('static')} style={[styles.modeCard, locationMode === 'static' && styles.modeActive]}><View style={[styles.radio, locationMode === 'static' && styles.radioOn]} /><View style={styles.flex}><Text style={styles.cardTitle}>Fixed service area <Text style={styles.recommended}>DEFAULT</Text></Text><Text style={styles.smallMuted}>Choose one broad zone. Its generic center is shown on the map; it is not your exact location.</Text></View></Pressable>
+            {locationMode === 'static' && <><View style={styles.mapPreview}><LocationMap area={serviceArea} /><Text style={styles.mapCaption}>{serviceArea ? `Approximate ${SERVICE_AREAS.find((area) => area.id === serviceArea)?.label}` : 'Choose a broad service zone'}</Text></View><Text style={styles.mapAttribution}>Map data © OpenStreetMap contributors. Map marker shows the zone center only.</Text><View style={styles.areaOptions}>{SERVICE_AREAS.map((area) => <Pressable key={area.id} onPress={() => setServiceArea(area.id)} style={[styles.availabilityOption, serviceArea === area.id && styles.modeActive]}><Text style={styles.cardTitle}>{area.label}</Text><Text style={styles.smallMuted}>Approximate zone · no exact pin saved</Text></Pressable>)}</View></>}
             <Pressable onPress={() => { setLocationMode('live'); setPrivacyAccepted(false); }} style={[styles.modeCard, locationMode === 'live' && styles.modeActive]}><View style={[styles.radio, locationMode === 'live' && styles.radioOn]} /><View style={styles.flex}><Text style={styles.cardTitle}>Live location <Text style={styles.optional}>OPTIONAL</Text></Text><Text style={styles.smallMuted}>Record an optional preference for a future feature. This does not start GPS or live sharing.</Text></View></Pressable>
             {locationMode === 'live' && <View style={styles.notice}><Text style={styles.noticeIcon}>ⓘ</Text><Text style={styles.noticeText}>No location permission is requested, no coordinates are collected, and no live session is created.</Text></View>}
             <Pressable onPress={() => setPrivacyAccepted((value) => !value)} style={styles.consentRow}><View style={[styles.checkbox, privacyAccepted && styles.checked]}>{privacyAccepted ? <Text style={styles.checkmark}>✓</Text> : null}</View><Text style={styles.consentText}>I understand how my service location is shared and can change this choice later.</Text></Pressable>
@@ -424,7 +428,8 @@ export default function OnboardingScreen() {
               <Text style={styles.sectionTitle}>Availability</Text>
               <Text style={styles.smallMuted}>{supabase ? 'Choose whether your worker listing appears open to requests. This setting is saved to your account.' : 'Choose whether neighbors can send you a request. This is temporary demo state and is not shared online.'}</Text>
               <View style={styles.availabilityOptions}>{(['available', 'busy', 'off'] as const).map((status) => <Pressable key={status} onPress={() => { void changeAvailability(status); }} style={[styles.availabilityOption, availability === status && styles.modeActive]}><Text style={styles.cardTitle}>{status === 'available' ? 'Available' : status === 'busy' ? 'Busy' : 'Off'}</Text><Text style={styles.smallMuted}>{status === 'available' ? 'Show as open to requests' : status === 'busy' ? 'Show that you are occupied' : 'Hide your profile from requests'}</Text></Pressable>)}</View>
-              <View style={styles.privacyCard}><Text style={styles.privacyTitle}>Location privacy</Text><Text style={styles.smallMuted}>Saved preference: {locationMode === 'static' ? 'Fixed service area' : 'Live location opt-in'}. No GPS is used, no coordinates are collected, and live sharing is not implemented.</Text></View>
+              <Button label={serviceArea ? 'Change approximate service area' : 'Set approximate service area'} secondary onPress={() => { setLocationMode('static'); setPrivacyAccepted(false); setScreen('location'); }} />
+              <View style={styles.privacyCard}><Text style={styles.privacyTitle}>Location privacy</Text><Text style={styles.smallMuted}>Saved area: {serviceArea ? SERVICE_AREAS.find((area) => area.id === serviceArea)?.label : 'Not set'}. No exact coordinates are stored; GPS and live sharing are not implemented.</Text></View>
             </> : <><Text style={styles.sectionTitle}>Popular services</Text><View style={styles.tradeGrid}>{TRADES.map((item) => <View key={item.label} style={styles.tradeOption}><Text style={styles.tradeIcon}>{item.icon}</Text><Text style={styles.tradeText}>{item.label}</Text></View>)}</View><View style={styles.privacyCard}><Text style={styles.cardTitle}>Trust before the job</Text><Text style={styles.smallMuted}>Browse workers by trade, see clear price ranges, and review customer-confirmed work.</Text></View></>}
             {role === 'homeowner' ? <>
               <Text style={styles.sectionTitle}>Workers taking requests</Text>
@@ -432,7 +437,7 @@ export default function OnboardingScreen() {
               {supabase && listingsLoading ? <Text style={styles.smallMuted}>Loading worker listings…</Text> : null}
               {supabase && listingsError ? <View style={styles.notice}><Text style={styles.noticeText}>Could not load listings: {listingsError}</Text></View> : null}
               {supabase && !listingsLoading && !listingsError && workerListings.length === 0 ? <Text style={styles.smallMuted}>No workers are currently Available or Busy.</Text> : null}
-              {workerListings.map((worker) => <View key={worker.user_id} style={styles.listingCard}><View style={styles.listingHeader}><Text style={styles.cardTitle}>{worker.display_name}</Text><Text style={styles.smallMuted}>{worker.availability === 'available' ? 'Available' : 'Busy'}</Text></View><Text style={styles.smallMuted}>{worker.trade} · {worker.price_range}</Text>{worker.skills ? <Text style={styles.smallMuted}>{worker.skills}</Text> : null}{worker.introduction ? <Text style={styles.listingIntro}>{worker.introduction}</Text> : null}</View>)}
+              {workerListings.map((worker) => <View key={worker.user_id} style={styles.listingCard}><View style={styles.listingHeader}><Text style={styles.cardTitle}>{worker.display_name}</Text><Text style={styles.smallMuted}>{worker.availability === 'available' ? 'Available' : 'Busy'}</Text></View><Text style={styles.smallMuted}>{worker.trade} · {worker.price_range}</Text>{worker.service_area ? <Text style={styles.smallMuted}>Approximate area: {SERVICE_AREAS.find((area) => area.id === worker.service_area)?.label ?? 'Service area'}</Text> : null}{worker.skills ? <Text style={styles.smallMuted}>{worker.skills}</Text> : null}{worker.introduction ? <Text style={styles.listingIntro}>{worker.introduction}</Text> : null}</View>)}
               {supabase ? <Button label={listingsLoading ? 'Refreshing…' : 'Refresh worker listings'} secondary onPress={() => { void loadWorkerListings(); }} /> : null}
             </> : null}
             <View style={styles.phaseTag}><Text style={styles.phaseTagText}>NEXT: REAL MAP + LOCATION PRIVACY</Text></View>
@@ -475,6 +480,6 @@ const styles = StyleSheet.create({
   availabilityOptions: { gap: 8, marginTop: 12, marginBottom: 12 }, availabilityOption: { backgroundColor: COLORS.paper, borderWidth: 1.5, borderColor: COLORS.line, borderRadius: 14, padding: 13 },
   listingCard: { backgroundColor: COLORS.paper, borderWidth: 1, borderColor: COLORS.line, borderRadius: 15, padding: 14, marginTop: 9, gap: 5 }, listingHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }, listingIntro: { color: COLORS.ink, fontSize: 13, lineHeight: 19, marginTop: 3 },
   privacyCard: { backgroundColor: COLORS.tealLight, padding: 15, borderRadius: 16, marginBottom: 12, gap: 5 }, privacyTitle: { color: COLORS.teal, fontSize: 14, fontWeight: '800' }, privacyLegal: { color: COLORS.teal, fontSize: 10, fontWeight: '700', marginTop: 4 }, modeCard: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 14, borderRadius: 15, backgroundColor: COLORS.paper, borderWidth: 1.5, borderColor: COLORS.line, marginBottom: 9 }, modeActive: { borderColor: COLORS.teal }, recommended: { fontSize: 9, letterSpacing: 0.8, color: COLORS.green }, optional: { fontSize: 9, letterSpacing: 0.8, color: COLORS.amber },
-  mapPreview: { height: 214, borderRadius: 15, backgroundColor: '#DDE9E1', marginBottom: 4, overflow: 'hidden' }, mapCaption: { position: 'absolute', left: 8, bottom: 10, fontSize: 10, color: COLORS.ink, fontWeight: '700', backgroundColor: '#FFFFFFDD', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8 }, mapButton: { position: 'absolute', right: 10, bottom: 8, backgroundColor: COLORS.paper, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9 }, mapButtonText: { color: COLORS.teal, fontSize: 11, fontWeight: '800' }, mapAttribution: { color: COLORS.muted, fontSize: 10, marginBottom: 10 }, consentRow: { flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 8 }, checkbox: { width: 22, height: 22, borderWidth: 1.5, borderColor: '#9BAAA5', borderRadius: 6, alignItems: 'center', justifyContent: 'center' }, checked: { backgroundColor: COLORS.teal, borderColor: COLORS.teal }, checkmark: { color: '#FFFFFF', fontWeight: '900' }, consentText: { flex: 1, color: COLORS.ink, fontSize: 12, lineHeight: 17 },
+  mapPreview: { height: 214, borderRadius: 15, backgroundColor: '#DDE9E1', marginBottom: 4, overflow: 'hidden' }, mapCaption: { position: 'absolute', left: 8, bottom: 10, fontSize: 10, color: COLORS.ink, fontWeight: '700', backgroundColor: '#FFFFFFDD', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8 }, mapAttribution: { color: COLORS.muted, fontSize: 10, marginBottom: 10 }, areaOptions: { gap: 8, marginBottom: 10 }, consentRow: { flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 8 }, checkbox: { width: 22, height: 22, borderWidth: 1.5, borderColor: '#9BAAA5', borderRadius: 6, alignItems: 'center', justifyContent: 'center' }, checked: { backgroundColor: COLORS.teal, borderColor: COLORS.teal }, checkmark: { color: '#FFFFFF', fontWeight: '900' }, consentText: { flex: 1, color: COLORS.ink, fontSize: 12, lineHeight: 17 },
   successMark: { width: 58, height: 58, borderRadius: 30, backgroundColor: '#DCF2E4', alignItems: 'center', justifyContent: 'center', marginTop: 16, marginBottom: 8 }, successGlyph: { fontSize: 30, color: COLORS.green, fontWeight: '900' }, workerPreview: { flexDirection: 'row', gap: 13, backgroundColor: COLORS.paper, borderRadius: 17, borderWidth: 1, borderColor: COLORS.line, padding: 16, marginVertical: 12 }, avatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' }, avatarText: { color: '#FFFFFF', fontSize: 22, fontWeight: '800' }, available: { color: COLORS.muted, fontSize: 11, marginTop: 7 }, greenDot: { color: COLORS.green }, phaseTag: { padding: 13, backgroundColor: COLORS.tealLight, alignItems: 'center', borderRadius: 12, marginVertical: 14 }, phaseTagText: { color: COLORS.teal, fontSize: 10, fontWeight: '900', letterSpacing: 1 },
 });

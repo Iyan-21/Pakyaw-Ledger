@@ -1,23 +1,23 @@
 import MapView, { Marker, UrlTile } from 'react-native-maps';
 import { StyleSheet, View } from 'react-native';
+import { getServiceArea, type ServiceArea } from '../constants/serviceAreas';
 
-const CEBU_CENTER = { latitude: 10.3157, longitude: 123.8854 };
-
-export default function LocationMap({ onChoose }: { onChoose: () => void }) {
+export default function LocationMap({ area }: { area: ServiceArea | null }) {
+  const selectedArea = getServiceArea(area);
   return (
     <View style={styles.container}>
       <MapView
         style={styles.map}
         mapType="none"
-        initialRegion={{ ...CEBU_CENTER, latitudeDelta: 0.035, longitudeDelta: 0.035 }}
-        onPress={onChoose}
+        key={selectedArea.id}
+        initialRegion={{ latitude: selectedArea.latitude, longitude: selectedArea.longitude, latitudeDelta: 0.07, longitudeDelta: 0.07 }}
       >
         <UrlTile
           urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           maximumZ={19}
           zIndex={1}
         />
-        <Marker coordinate={CEBU_CENTER} title="Sample service area" />
+        <Marker coordinate={{ latitude: selectedArea.latitude, longitude: selectedArea.longitude }} title={`${selectedArea.label} · approximate`} />
       </MapView>
     </View>
   );

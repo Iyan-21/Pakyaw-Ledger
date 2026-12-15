@@ -1,4 +1,5 @@
 import React from 'react';
+import { getServiceArea, type ServiceArea } from '../constants/serviceAreas';
 
 const OpenStreetMapFrame = 'iframe' as unknown as React.ComponentType<{
   title: string;
@@ -6,11 +7,12 @@ const OpenStreetMapFrame = 'iframe' as unknown as React.ComponentType<{
   style: React.CSSProperties;
 }>;
 
-export default function LocationMap(_props: { onChoose: () => void }) {
+export default function LocationMap({ area }: { area: ServiceArea | null }) {
+  const selectedArea = getServiceArea(area);
   return (
     <OpenStreetMapFrame
-      title="OpenStreetMap centered on Cebu City"
-      src="https://www.openstreetmap.org/export/embed.html?bbox=123.84%2C10.28%2C123.94%2C10.35&layer=mapnik&marker=10.3157%2C123.8854"
+      title={`OpenStreetMap centered on ${selectedArea.label}`}
+      src={`https://www.openstreetmap.org/export/embed.html?bbox=${selectedArea.bounds}&layer=mapnik&marker=${selectedArea.latitude}%2C${selectedArea.longitude}`}
       style={{ width: '100%', height: 178, border: 0, display: 'block' }}
     />
   );

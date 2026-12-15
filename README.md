@@ -53,7 +53,7 @@ Scan the displayed QR code with Expo Go on Android. Keep the development server 
 - With Supabase configured, email/password authentication, worker profile fields, availability, and location preference are stored in the project. Without configuration, these flows remain local demo state.
 - Worker availability can be changed between Available, Busy, and Off. Off hides the worker listing under the current RLS policy.
 - Homeowners with Supabase configured can see worker profile cards for Available and Busy workers. Off workers are filtered by the database RLS policy. The cards contain no location fields.
-- The worker location screen displays a real OpenStreetMap map centered on Cebu City. Its sample marker is fixed for demonstration; selecting it stores only a local completion flag, not coordinates.
+- The worker location screen displays OpenStreetMap and offers coarse North, Central, or South zones. Only the selected zone code is saved; no latitude/longitude is collected or stored. Active homeowners can see the zone label, while Off listings remain hidden by RLS.
 - Selecting the optional live location choice stores a private preference only. It does not start live location sharing.
 - There is no real map, GPS, location history, live location sharing, or raw coordinate storage in this phase. Location privacy for actual location sharing is not yet implemented.
 
@@ -63,8 +63,9 @@ For Android native build setup, use the [Expo environment setup guide](https://d
 
 - **Phase 1:** local demo onboarding and worker profile/location-choice flow.
 - **Phase 2 foundation:** initial Supabase profiles, worker listings, availability, and private location-preference schema is in [`supabase/migrations/20261215000100_phase2_profiles_and_availability.sql`](supabase/migrations/20261215000100_phase2_profiles_and_availability.sql). The team reports applying it; the SQL Editor confirms all three tables have RLS enabled and policies. User-level access behavior still needs testing.
+- **Approximate service areas:** [`supabase/migrations/20261215000200_worker_service_area.sql`](supabase/migrations/20261215000200_worker_service_area.sql) adds a constrained zone code (north/central/south) to worker listings. Apply it in the Supabase SQL Editor before using the updated app. It stores no coordinates.
 - **Supabase client and auth:** configured in [`lib/supabase.ts`](lib/supabase.ts) and the onboarding flow. Copy `.env.example` to `.env` and add the Project URL and publishable key. The client also accepts the `EXPO_PUBLIC_SUPABASE_KEY` name shown in Supabase's Expo setup screen. Never use a secret/service-role key in the app.
-- **Still to do:** verify the homeowner directory with separate accounts, implement a privacy-safe persisted service area, and design the live-location service before enabling GPS or live sharing. The current map pin is not saved.
+- **Still to do:** apply the service-area migration, verify zone visibility with separate accounts, and design the live-location service before enabling GPS or live sharing.
 - UI copy is English for this first prototype. Bisaya and Tagalog translations are planned for a later iteration.
 - Dark theme support and on-device persistence are not implemented yet.
 
