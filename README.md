@@ -1,74 +1,79 @@
 # Pakyaw Ledger
 
-Pakyaw Ledger is an Android-first mobile app concept for helping Cebu homeowners find neighborhood tradespeople and helping workers show a trustworthy record of their work.
+Pakyaw Ledger helps Cebu homeowners find nearby tradespeople they can trust, and helps workers build a photo-confirmed record of finished pakyaw jobs.
 
-## Phase 1 demo
+## Demo day (capstone)
 
-This repository currently contains the Phase 1 onboarding prototype. It includes homeowner/worker role choice, welcome and privacy screens, demo email sign-up, worker trade/profile details, a default fixed service-area pin choice, and an explicit location privacy acknowledgement.
-
-![Pakyaw Ledger Phase 1 home screen](docs/phase1-home-preview.png)
-
-Without Supabase credentials, the app runs with temporary local demo state. With a root `.env` configured, account, worker profile, and availability flows use Supabase. The sample map remains illustrative: no GPS or real coordinates are used.
-
-The provided HTML mockup is preserved in [`docs/Pakyaw-Ledger-Reference-Mockup.html`](docs/Pakyaw-Ledger-Reference-Mockup.html) as a design reference. The mobile UI is built with React Native and Expo Router, not by embedding that HTML.
-
-## Demo day setup
-
-This branch remains usable as a local demo without Supabase configuration. If the root `.env` contains the Supabase Project URL and publishable key, signup, sign-in, worker profiles, and availability use the team Supabase project instead. Never commit `.env`.
+Present with **browser web preview** (`npm run web`) or **Expo Go** on Android (`npm start`). Live GPS stays **off**. Worker pins on the homeowner map use server-blurred zone offsets (~150 m+), never raw coordinates.
 
 ### Requirements
 
 - Node.js LTS and npm
-- The repository cloned to your computer
-- For the browser demo: a current browser
-- For Expo Go: Expo Go installed on an Android phone and the computer and phone on the same network (or use the tunnel option shown by Expo if the network blocks local connections)
+- Cloned repository
+- Optional but recommended for the full demo: a team Supabase project with migrations applied (see below)
+- Browser for web demo, or Expo Go on Android on the same network (or Expo tunnel)
 
-### Install and run in a browser
-
-Open a terminal in the repository folder and run:
+### Install and run
 
 ```bash
 npm ci
 npm run web
 ```
 
-If Supabase is not configured, the app labels the account flow as demo mode and keeps data in temporary screen state. With Supabase configured, authentication and worker profile/availability data are stored in the project.
-
-Open the local URL printed by Expo in your browser. Keep the terminal running while presenting.
-
-### Run on a phone with Expo Go
-
-From the repository folder, run:
+For phone:
 
 ```bash
 npm ci
 npm start
 ```
 
-Scan the displayed QR code with Expo Go on Android. Keep the development server running. If the phone cannot connect, check that both devices are on the same network, or select Expo's tunnel connection option.
+Copy `.env.example` to `.env` and add the Supabase Project URL plus publishable key when using the live backend. Never commit `.env`. Never put a secret/service-role key in the app.
 
-### What this demo does and does not do
+### What the demo shows
 
-- Homeowner and worker onboarding flows are clickable.
-- With Supabase configured, email/password authentication, worker profile fields, availability, and location preference are stored in the project. Without configuration, these flows remain local demo state.
-- Worker availability can be changed between Available, Busy, and Off. Off hides the worker listing under the current RLS policy.
-- Homeowners with Supabase configured can see worker profile cards for Available and Busy workers. Off workers are filtered by the database RLS policy. The cards contain no location fields.
-- The worker location screen displays OpenStreetMap and offers coarse North, Central, or South zones. Only the selected zone code is saved; no latitude/longitude is collected or stored. Active homeowners can see the zone label, while Off listings remain hidden by RLS.
-- Selecting the optional live location choice stores a private preference only. The worker-only session control test stores an expiry timestamp, not a location, and is capped at 30 minutes. Off clears the session in a database trigger; the app requests stop on backgrounding and sign-out.
-- GPS, live coordinate sharing, homeowner tracking, and location history are not implemented. The control session is not a location-sharing feature.
+- **Roles & auth:** homeowner / worker onboarding; email/password with Supabase, or local demo mode without `.env`
+- **Worker setup:** trade, skills, price range, bio; Available / Busy / Off (Off hidden by RLS)
+- **Location privacy:** coarse North / Central / South zones on OpenStreetMap; GPS disabled; no homeowner tracking
+- **Service requests:** homeowner sends task + quantity + optional quote; worker accepts/declines
+- **Job proof:** before/after photos, homeowner confirmation → Completed
+- **Mapa:** homeowner map with blurred pins, trade / Available / favorites filters
+- **Presyo:** fair price estimator (too low / fair / too high)
+- **Trust extras:** public worker profile, ratings after confirmed jobs, favorites, arrival confirm, “Ibahagi sa pamilya” share sheet
+- **Language & theme:** Bisaya (default) / Tagalog / English; light / dark
 
-For Android native build setup, use the [Expo environment setup guide](https://docs.expo.dev/get-started/set-up-your-environment/). If a native Android build fails, use the browser or Expo Go instructions above for the demo; those do not require building a standalone Android app.
+### What it does not claim yet
+
+- Live GPS / homeowner tracking / location history
+- Push notifications (need a native/EAS build)
+- Barangay admin verification portal
+- Full chat or paid billing
+
+## Supabase migrations (apply in order in the SQL Editor)
+
+1. `supabase/migrations/20261215000100_phase2_profiles_and_availability.sql`
+2. `supabase/migrations/20261215000200_worker_service_area.sql`
+3. `supabase/migrations/20261215000300_live_session_safeguards.sql`
+4. `supabase/migrations/20261215000400_service_requests.sql`
+5. `supabase/migrations/20261215000500_job_photo_proof.sql`
+6. `supabase/migrations/20261215000600_profiles_reviews_and_extras.sql` ← needed for map blur RPC, favorites, ratings, arrival, worker stats
+
+If migration 6 is missing, favorites / reviews / arrival / blurred map pins will fail against Supabase even though the UI is present.
+
+## Docs
+
+- Design reference mockup: [`docs/Pakyaw-Ledger-Reference-Mockup.html`](docs/Pakyaw-Ledger-Reference-Mockup.html)
+- Live location privacy (GPS remains off): [`docs/live-location-privacy-design.md`](docs/live-location-privacy-design.md)
+- Phase 3 requests: [`docs/phase3-service-requests.md`](docs/phase3-service-requests.md)
+- Phase 4 photo proof: [`docs/phase4-job-proof.md`](docs/phase4-job-proof.md)
 
 ## Phase status
 
-- **Phase 1:** local demo onboarding and worker profile/location-choice flow.
-- **Phase 2 foundation:** initial Supabase profiles, worker listings, availability, and private location-preference schema is in [`supabase/migrations/20261215000100_phase2_profiles_and_availability.sql`](supabase/migrations/20261215000100_phase2_profiles_and_availability.sql). The team reports applying it; the SQL Editor confirms all three tables have RLS enabled and policies. User-level access behavior still needs testing.
-- **Approximate service areas:** [`supabase/migrations/20261215000200_worker_service_area.sql`](supabase/migrations/20261215000200_worker_service_area.sql) adds a constrained zone code (north/central/south) to worker listings. Apply it in the Supabase SQL Editor before using the updated app. It stores no coordinates.
-- **Live session safeguards:** [`supabase/migrations/20261215000300_live_session_safeguards.sql`](supabase/migrations/20261215000300_live_session_safeguards.sql) adds private worker-only start/stop RPCs and expiry metadata with no coordinates. The team reports applying it and passing expiry, background, sign-out, and Off checks on web and a physical iPhone.
-- **Live location privacy decision:** live coordinates, if implemented, stay on the worker's device and are never exposed to homeowners. The design and pre-GPS verification checklist are in [`docs/live-location-privacy-design.md`](docs/live-location-privacy-design.md). GPS remains disabled.
-- **Supabase client and auth:** configured in [`lib/supabase.ts`](lib/supabase.ts) and the onboarding flow. Copy `.env.example` to `.env` and add the Project URL and publishable key. The client also accepts the `EXPO_PUBLIC_SUPABASE_KEY` name shown in Supabase's Expo setup screen. Never use a secret/service-role key in the app.
-- **Still to do:** define what live location is for while preserving the no-homeowner-tracking rule. No homeowner session lookup exists, live coordinates are not implemented, and GPS remains disabled until a safe coordinate flow is designed and verified.
-- UI copy is English for this first prototype. Bisaya and Tagalog translations are planned for a later iteration.
-- Dark theme support and on-device persistence are not implemented yet.
+| Phase | Status |
+|---|---|
+| 1 Onboarding / auth shell | Done |
+| 2 Profiles, availability, zones, privacy safeguards | Done (GPS off) |
+| 3 Service requests | Done |
+| 4 Before/after photo proof + homeowner confirm | Done |
+| 5 Language/theme, Presyo, Mapa blur, profile/ratings, favorites, arrival, share | App wired; apply migration 6 if not already |
 
-No API keys or secrets are needed for this phase. Keep local credentials and environment files out of Git.
+Keep secrets out of Git.
