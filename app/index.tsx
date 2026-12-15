@@ -125,6 +125,7 @@ export default function OnboardingScreen() {
   const t = TRANSLATIONS[lang];
 
   const [screen, setScreen] = useState<Screen>('role');
+  const [estimatorReturnScreen, setEstimatorReturnScreen] = useState<'role' | 'home'>('home');
   const [role, setRole] = useState<Role>('homeowner');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -1178,6 +1179,7 @@ export default function OnboardingScreen() {
   function reset() {
     void stopWorkerLiveLocation('Live view stopped.');
     setScreen('role');
+    setEstimatorReturnScreen('home');
     setRole('homeowner');
     setName('');
     setEmail('');
@@ -1452,21 +1454,22 @@ export default function OnboardingScreen() {
                   setScreen(
                     screen === 'job-proof'
                       ? 'requests'
-                      : screen === 'requests' ||
-                          screen === 'request' ||
-                          screen === 'map' ||
-                          screen === 'estimator' ||
-                          screen === 'edit-worker' ||
-                          screen === 'notifications' ||
-                          screen === 'settings'
-                        ? 'home'
-                        : screen === 'location'
-                          ? 'worker'
-                          : screen === 'worker'
-                            ? 'account'
-                            : screen === 'account'
-                              ? 'welcome'
-                              : 'role',
+                      : screen === 'estimator'
+                        ? estimatorReturnScreen
+                        : screen === 'requests' ||
+                            screen === 'request' ||
+                            screen === 'map' ||
+                            screen === 'edit-worker' ||
+                            screen === 'notifications' ||
+                            screen === 'settings'
+                          ? 'home'
+                          : screen === 'location'
+                            ? 'worker'
+                            : screen === 'worker'
+                              ? 'account'
+                              : screen === 'account'
+                                ? 'welcome'
+                                : 'role',
                   );
                 }
               }}
@@ -1519,7 +1522,10 @@ export default function OnboardingScreen() {
                 label={`${t.tabPresyo} · ${t.estimatorTitle}`}
                 secondary
                 colors={colors}
-                onPress={() => setScreen('estimator')}
+                onPress={() => {
+                  setEstimatorReturnScreen('role');
+                  setScreen('estimator');
+                }}
               />
               <Text style={[styles.fine, { color: colors.muted }]}>
                 {supabase ? 'Connected to Supabase · Privacy-first location rules' : 'Demo mode · No real account or location saved'}
@@ -2713,7 +2719,7 @@ export default function OnboardingScreen() {
                 <>
                   <View style={styles.actionsRow}>
                     <Button label={`🗺️ ${t.tabMapa}`} colors={colors} onPress={() => setScreen('map')} />
-                    <Button label={`₱ ${t.tabPresyo}`} secondary colors={colors} onPress={() => setScreen('estimator')} />
+                    <Button label={`₱ ${t.tabPresyo}`} secondary colors={colors} onPress={() => { setEstimatorReturnScreen('home'); setScreen('estimator'); }} />
                   </View>
                   {supabase ? (
                     <Button
@@ -2804,7 +2810,10 @@ export default function OnboardingScreen() {
               label={t.tabPresyo}
               active={screen === 'estimator'}
               colors={colors}
-              onPress={() => setScreen('estimator')}
+              onPress={() => {
+                setEstimatorReturnScreen('home');
+                setScreen('estimator');
+              }}
             />
             <TabBtn
               label={t.tabRequests}
