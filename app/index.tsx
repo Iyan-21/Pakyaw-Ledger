@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { supabase } from '../lib/supabase';
 
 type Role = 'homeowner' | 'worker';
 type Trade = 'Plumber' | 'Electrician' | 'Aircon cleaner' | 'Carpenter';
@@ -44,13 +45,143 @@ export default function OnboardingScreen() {
   const [pinSet, setPinSet] = useState(false);
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [availability, setAvailability] = useState<Availability>('available');
+  const [authMode, setAuthMode] = useState<'sign-up' | 'sign-in'>('sign-up');
 
   const tradeColor = useMemo(() => TRADES.find((item) => item.label === trade)?.color ?? COLORS.teal, [trade]);
 
-  function createDemoAccount() {
-    if (!name.trim() || !email.includes('@') || password.length < 8) {
-      Alert.alert('Check your details', 'Enter your name, a valid email, and a password with at least 8 characters.');
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    void (async () => {
+      const { data: authData } = await supabase.auth.getUser();
+      if (!active || !authData.user) return;
+      const { data: profile } = await supabase.from('profiles')
+        .select('role, display_name')
+        .eq('id', authData.user.id)
+        .maybeSingle();
+      if (!active || !profile) return;
+      setRole(profile.role as Role);
+      setName(profile.display_name);
+      if (profile.role === 'worker') {
+        const { data: workerProfile } = await supabase.from('worker_profiles')
+          .select('trade, skills, price_range, introduction, availability')
+          .eq('user_id', authData.user.id)
+          .maybeSingle();
+        if (!active) return;
+        if (workerProfile) {
+          setTrade(workerProfile.trade as Trade);
+          setSkills(workerProfile.skills);
+          setPrice(workerProfile.price_range);
+          setBio(workerProfile.introduction);
+          setAvailability(workerProfile.availability as Availability);
+          const { data: locationSettings } = await supabase.from('worker_location_settings')
+            .select('mode')
+            .eq('user_id', authData.user.id)
+            .maybeSingle();
+          if (active) setLocationMode(locationSettings?.mode === 'live_opt_in' ? 'live' : 'static');
+          setScreen('home');
+        } else {
+          setScreen('worker');
+        }
+      } else {
+        setScreen('home');
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  async function ensureAccountProfile(userId: string, accountRole: Role, displayName: string) {
+    if (!supabase) return;
+    const { data: existing, error: readError } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('id', userId)
+      .maybeSingle();
+    if (readError) throw readError;
+    if (!existing) {
+      const { error } = await supabase.from('profiles').insert({
+        id: userId,
+        role: accountRole,
+        display_name: displayName.trim(),
+      });
+      if (error) throw error;
+    }
+  }
+
+  async function createDemoAccount() {
+    if ((authMode === 'sign-up' && !name.trim()) || !email.includes('@') || password.length < 8) {
+      Alert.alert('Check your details', authMode === 'sign-up' ? 'Enter your name, a valid email, and a password with at least 8 characters.' : 'Enter a valid email and your password (at least 8 characters).');
       return;
+    }
+    if (supabase) {
+      if (authMode === 'sign-up') {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { data: { role, display_name: name.trim() } },
+        });
+        if (error) {
+          Alert.alert('Could not create account', error.message);
+          return;
+        }
+        if (!data.session || !data.user) {
+          Alert.alert('Check your email', 'Supabase requires email confirmation before sign-in. Confirm your email, then return here and choose Sign in.');
+          setAuthMode('sign-in');
+          return;
+        }
+        try {
+          await ensureAccountProfile(data.user.id, role, name);
+        } catch (profileError) {
+          Alert.alert('Account created, profile setup failed', profileError instanceof Error ? profileError.message : 'Try signing in again.');
+          return;
+        }
+      } else {
+        const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error || !data.user) {
+          Alert.alert('Could not sign in', error?.message ?? 'Please try again.');
+          return;
+        }
+        const accountRole = data.user.user_metadata?.role === 'worker' ? 'worker' : 'homeowner';
+        const accountName = String(data.user.user_metadata?.display_name ?? name.trim() ?? '');
+        try {
+          await ensureAccountProfile(data.user.id, accountRole, accountName || 'Neighbor');
+        } catch (profileError) {
+          Alert.alert('Profile setup failed', profileError instanceof Error ? profileError.message : 'Please try again.');
+          return;
+        }
+        setRole(accountRole);
+        setName(accountName || 'Neighbor');
+        if (accountRole === 'worker') {
+          const { data: workerProfile, error: workerReadError } = await supabase
+            .from('worker_profiles')
+            .select('trade, skills, price_range, introduction, availability')
+            .eq('user_id', data.user.id)
+            .maybeSingle();
+          if (workerReadError) {
+            Alert.alert('Could not load worker profile', workerReadError.message);
+            return;
+          }
+          if (workerProfile) {
+            setTrade(workerProfile.trade as Trade);
+            setSkills(workerProfile.skills);
+            setPrice(workerProfile.price_range);
+            setBio(workerProfile.introduction);
+            setAvailability(workerProfile.availability as Availability);
+            const { data: locationSettings } = await supabase
+              .from('worker_location_settings')
+              .select('mode')
+              .eq('user_id', data.user.id)
+              .maybeSingle();
+            setLocationMode(locationSettings?.mode === 'live_opt_in' ? 'live' : 'static');
+            setScreen('home');
+          } else {
+            setScreen('worker');
+          }
+        } else {
+          setScreen('home');
+        }
+        return;
+      }
     }
     setScreen(role === 'worker' ? 'worker' : 'home');
   }
@@ -63,7 +194,7 @@ export default function OnboardingScreen() {
     setScreen('location');
   }
 
-  function finishWorkerSetup() {
+  async function finishWorkerSetup() {
     if (!pinSet && locationMode === 'static') {
       Alert.alert('Choose your service location', 'Place your default fixed pin on the sample map.');
       return;
@@ -71,6 +202,38 @@ export default function OnboardingScreen() {
     if (!privacyAccepted) {
       Alert.alert('Privacy confirmation needed', 'Review and accept the location privacy notice to continue.');
       return;
+    }
+    if (supabase) {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) {
+        Alert.alert('Sign in required', 'Your session ended. Sign in again to finish your worker profile.');
+        setScreen('account');
+        setAuthMode('sign-in');
+        return;
+      }
+      const { error: workerError } = await supabase.from('worker_profiles').upsert({
+        user_id: authData.user.id,
+        display_name: name.trim(),
+        trade,
+        skills: skills.trim(),
+        price_range: price.trim(),
+        introduction: bio.trim(),
+        availability,
+      }, { onConflict: 'user_id' });
+      if (workerError) {
+        Alert.alert('Could not save worker profile', workerError.message);
+        return;
+      }
+      const locationModeForDatabase = availability === 'off' ? 'fixed_area' : locationMode === 'static' ? 'fixed_area' : 'live_opt_in';
+      const { error: locationError } = await supabase.from('worker_location_settings').upsert({
+        user_id: authData.user.id,
+        mode: locationModeForDatabase,
+        consented_at: locationModeForDatabase === 'live_opt_in' ? new Date().toISOString() : null,
+      }, { onConflict: 'user_id' });
+      if (locationError) {
+        Alert.alert('Profile saved, location choice not saved', locationError.message);
+        return;
+      }
     }
     setScreen('home');
   }
@@ -89,6 +252,46 @@ export default function OnboardingScreen() {
     setPrivacyAccepted(false);
     setPinSet(false);
     setAvailability('available');
+    setAuthMode('sign-up');
+  }
+
+  async function signOut() {
+    if (supabase) {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        Alert.alert('Could not sign out', error.message);
+        return;
+      }
+    }
+    reset();
+  }
+
+  async function changeAvailability(status: Availability) {
+    if (supabase) {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) {
+        Alert.alert('Sign in required', 'Sign in again to update availability.');
+        return;
+      }
+      const { error } = await supabase.from('worker_profiles')
+        .update({ availability: status })
+        .eq('user_id', authData.user.id);
+      if (error) {
+        Alert.alert('Availability was not updated', error.message);
+        return;
+      }
+      if (status === 'off') {
+        const { error: locationError } = await supabase.from('worker_location_settings').upsert({
+          user_id: authData.user.id,
+          mode: 'fixed_area',
+          consented_at: null,
+        }, { onConflict: 'user_id' });
+        if (locationError) {
+          Alert.alert('Availability changed, but location preference was not reset', locationError.message);
+        }
+      }
+    }
+    setAvailability(status);
   }
 
   return (
@@ -128,14 +331,15 @@ export default function OnboardingScreen() {
 
           {screen === 'account' && <>
             <Progress step={role === 'worker' ? 1 : 1} total={role === 'worker' ? 3 : 2} />
-            <Text style={styles.eyebrow}>{role === 'worker' ? 'WORKER · STEP 1 OF 3' : 'HOMEOWNER · STEP 1 OF 2'}</Text>
-            <Text style={styles.title}>Let’s set up{ '\n' }your account.</Text>
-            <Text style={styles.lead}>Use an email you can access. This is a local demo sign-up; it does not contact a server.</Text>
-            <Field label="Your name" value={name} onChangeText={setName} placeholder="e.g. Maria Santos" autoCapitalize="words" />
+            <Text style={styles.eyebrow}>{authMode === 'sign-in' ? 'WELCOME BACK' : role === 'worker' ? 'WORKER · STEP 1 OF 3' : 'HOMEOWNER · STEP 1 OF 2'}</Text>
+            <Text style={styles.title}>{authMode === 'sign-in' ? <>Sign in to{ '\n' }your account.</> : <>Let’s set up{ '\n' }your account.</>}</Text>
+            <Text style={styles.lead}>{supabase ? authMode === 'sign-in' ? 'Sign in with the email and password for your Pakyaw Ledger account.' : 'Create a real account with Supabase Auth.' : 'Demo mode: account details stay on this screen and are not uploaded or stored.'}</Text>
+            {authMode === 'sign-up' ? <Field label="Your name" value={name} onChangeText={setName} placeholder="e.g. Maria Santos" autoCapitalize="words" /> : null}
             <Field label="Email address" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" />
-            <Field label="Password" value={password} onChangeText={setPassword} placeholder="At least 8 characters" secureTextEntry />
-            <View style={styles.notice}><Text style={styles.noticeIcon}>ℹ</Text><Text style={styles.noticeText}>Demo mode: account details stay on this screen and are not uploaded or stored.</Text></View>
-            <Button label="Continue" onPress={createDemoAccount} />
+            <Field label="Password" value={password} onChangeText={setPassword} placeholder={authMode === 'sign-in' ? 'Your password' : 'At least 8 characters'} secureTextEntry />
+            {!supabase ? <View style={styles.notice}><Text style={styles.noticeIcon}>ℹ</Text><Text style={styles.noticeText}>Supabase is not configured. This will continue in local demo mode.</Text></View> : null}
+            <Button label={authMode === 'sign-in' ? 'Sign in' : 'Create account'} onPress={createDemoAccount} />
+            {supabase ? <Button label={authMode === 'sign-in' ? 'Need an account? Sign up' : 'Already have an account? Sign in'} secondary onPress={() => setAuthMode(authMode === 'sign-in' ? 'sign-up' : 'sign-in')} /> : null}
           </>}
 
           {screen === 'worker' && <>
@@ -174,11 +378,12 @@ export default function OnboardingScreen() {
               <View style={styles.workerPreview}><View style={[styles.avatar, { backgroundColor: tradeColor }]}><Text style={styles.avatarText}>{name.trim().slice(0, 1).toUpperCase() || 'W'}</Text></View><View style={styles.flex}><Text style={styles.cardTitle}>{name.trim() || 'Your worker profile'}</Text><Text style={styles.smallMuted}>{trade} · {price}</Text><Text style={styles.available}><Text style={{ color: availability === 'available' ? COLORS.green : availability === 'busy' ? COLORS.amber : COLORS.muted }}>●</Text> {availability === 'available' ? 'Available for requests' : availability === 'busy' ? 'Busy · not taking requests' : 'Off · hidden from requests'}</Text></View></View>
               <Text style={styles.sectionTitle}>Availability</Text>
               <Text style={styles.smallMuted}>Choose whether neighbors can send you a request. This is temporary demo state and is not shared online.</Text>
-              <View style={styles.availabilityOptions}>{(['available', 'busy', 'off'] as const).map((status) => <Pressable key={status} onPress={() => setAvailability(status)} style={[styles.availabilityOption, availability === status && styles.modeActive]}><Text style={styles.cardTitle}>{status === 'available' ? 'Available' : status === 'busy' ? 'Busy' : 'Off'}</Text><Text style={styles.smallMuted}>{status === 'available' ? 'Show as open to requests' : status === 'busy' ? 'Show that you are occupied' : 'Hide your profile from requests'}</Text></Pressable>)}</View>
+              <View style={styles.availabilityOptions}>{(['available', 'busy', 'off'] as const).map((status) => <Pressable key={status} onPress={() => { void changeAvailability(status); }} style={[styles.availabilityOption, availability === status && styles.modeActive]}><Text style={styles.cardTitle}>{status === 'available' ? 'Available' : status === 'busy' ? 'Busy' : 'Off'}</Text><Text style={styles.smallMuted}>{status === 'available' ? 'Show as open to requests' : status === 'busy' ? 'Show that you are occupied' : 'Hide your profile from requests'}</Text></Pressable>)}</View>
               <View style={styles.privacyCard}><Text style={styles.privacyTitle}>Location privacy</Text><Text style={styles.smallMuted}>Current choice: {locationMode === 'static' ? 'Fixed service area' : 'Live sharing selected (demo only)'}. No GPS is used and no coordinates are collected. Homeowners cannot track you in this demo.</Text></View>
             </> : <><Text style={styles.sectionTitle}>Popular services</Text><View style={styles.tradeGrid}>{TRADES.map((item) => <View key={item.label} style={styles.tradeOption}><Text style={styles.tradeIcon}>{item.icon}</Text><Text style={styles.tradeText}>{item.label}</Text></View>)}</View><View style={styles.privacyCard}><Text style={styles.cardTitle}>Trust before the job</Text><Text style={styles.smallMuted}>Browse workers by trade, see clear price ranges, and review customer-confirmed work.</Text></View></>}
             <View style={styles.phaseTag}><Text style={styles.phaseTagText}>NEXT: MAP + PRIVATE LOCATION CONTROLS</Text></View>
             <Button label="Back to start" secondary onPress={reset} />
+            {supabase ? <Button label="Sign out" secondary onPress={signOut} /> : null}
           </>}
         </ScrollView>
       </KeyboardAvoidingView>
