@@ -18,6 +18,7 @@ type Trade = 'Plumber' | 'Electrician' | 'Aircon cleaner' | 'Carpenter';
 type LocationMode = 'static' | 'live';
 type Availability = 'available' | 'busy' | 'off';
 type Screen = 'role' | 'welcome' | 'account' | 'worker' | 'location' | 'home';
+type WorkerListing = { user_id: string; display_name: string; trade: string; skills: string; price_range: string; introduction: string; availability: Availability };
 
 const COLORS = {
   ink: '#14201E', muted: '#54675F', line: '#D3DFDA', paper: '#FFFFFF', canvas: '#E8F0ED',
@@ -46,8 +47,33 @@ export default function OnboardingScreen() {
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [availability, setAvailability] = useState<Availability>('available');
   const [authMode, setAuthMode] = useState<'sign-up' | 'sign-in'>('sign-up');
+  const [workerListings, setWorkerListings] = useState<WorkerListing[]>([]);
+  const [listingsLoading, setListingsLoading] = useState(false);
+  const [listingsError, setListingsError] = useState('');
 
   const tradeColor = useMemo(() => TRADES.find((item) => item.label === trade)?.color ?? COLORS.teal, [trade]);
+
+  async function loadWorkerListings() {
+    if (!supabase) return;
+    setListingsLoading(true);
+    setListingsError('');
+    const { data, error } = await supabase
+      .from('worker_profiles')
+      .select('user_id, display_name, trade, skills, price_range, introduction, availability')
+      .in('availability', ['available', 'busy'])
+      .order('display_name');
+    if (error) {
+      setListingsError(error.message);
+      setWorkerListings([]);
+    } else {
+      setWorkerListings(data as WorkerListing[]);
+    }
+    setListingsLoading(false);
+  }
+
+  useEffect(() => {
+    if (screen === 'home' && role === 'homeowner') void loadWorkerListings();
+  }, [screen, role]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -253,6 +279,8 @@ export default function OnboardingScreen() {
     setPinSet(false);
     setAvailability('available');
     setAuthMode('sign-up');
+    setWorkerListings([]);
+    setListingsError('');
   }
 
   async function signOut() {
@@ -381,6 +409,15 @@ export default function OnboardingScreen() {
               <View style={styles.availabilityOptions}>{(['available', 'busy', 'off'] as const).map((status) => <Pressable key={status} onPress={() => { void changeAvailability(status); }} style={[styles.availabilityOption, availability === status && styles.modeActive]}><Text style={styles.cardTitle}>{status === 'available' ? 'Available' : status === 'busy' ? 'Busy' : 'Off'}</Text><Text style={styles.smallMuted}>{status === 'available' ? 'Show as open to requests' : status === 'busy' ? 'Show that you are occupied' : 'Hide your profile from requests'}</Text></Pressable>)}</View>
               <View style={styles.privacyCard}><Text style={styles.privacyTitle}>Location privacy</Text><Text style={styles.smallMuted}>Saved preference: {locationMode === 'static' ? 'Fixed service area' : 'Live location opt-in'}. No GPS is used, no coordinates are collected, and live sharing is not implemented.</Text></View>
             </> : <><Text style={styles.sectionTitle}>Popular services</Text><View style={styles.tradeGrid}>{TRADES.map((item) => <View key={item.label} style={styles.tradeOption}><Text style={styles.tradeIcon}>{item.icon}</Text><Text style={styles.tradeText}>{item.label}</Text></View>)}</View><View style={styles.privacyCard}><Text style={styles.cardTitle}>Trust before the job</Text><Text style={styles.smallMuted}>Browse workers by trade, see clear price ranges, and review customer-confirmed work.</Text></View></>}
+            {role === 'homeowner' ? <>
+              <Text style={styles.sectionTitle}>Workers taking requests</Text>
+              {!supabase ? <View style={styles.notice}><Text style={styles.noticeText}>Connect Supabase to load real worker listings. No sample worker locations are shown.</Text></View> : null}
+              {supabase && listingsLoading ? <Text style={styles.smallMuted}>Loading worker listings…</Text> : null}
+              {supabase && listingsError ? <View style={styles.notice}><Text style={styles.noticeText}>Could not load listings: {listingsError}</Text></View> : null}
+              {supabase && !listingsLoading && !listingsError && workerListings.length === 0 ? <Text style={styles.smallMuted}>No workers are currently Available or Busy.</Text> : null}
+              {workerListings.map((worker) => <View key={worker.user_id} style={styles.listingCard}><View style={styles.listingHeader}><Text style={styles.cardTitle}>{worker.display_name}</Text><Text style={styles.smallMuted}>{worker.availability === 'available' ? 'Available' : 'Busy'}</Text></View><Text style={styles.smallMuted}>{worker.trade} · {worker.price_range}</Text>{worker.skills ? <Text style={styles.smallMuted}>{worker.skills}</Text> : null}{worker.introduction ? <Text style={styles.listingIntro}>{worker.introduction}</Text> : null}</View>)}
+              {supabase ? <Button label={listingsLoading ? 'Refreshing…' : 'Refresh worker listings'} secondary onPress={() => { void loadWorkerListings(); }} /> : null}
+            </> : null}
             <View style={styles.phaseTag}><Text style={styles.phaseTagText}>NEXT: REAL MAP + LOCATION PRIVACY</Text></View>
             <Button label="Back to start" secondary onPress={reset} />
             {supabase ? <Button label="Sign out" secondary onPress={signOut} /> : null}
@@ -419,6 +456,7 @@ const styles = StyleSheet.create({
   progressWrap: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 7 }, progressTrack: { height: 6, flex: 1, borderRadius: 4, backgroundColor: COLORS.line, overflow: 'hidden' }, progressFill: { height: 6, backgroundColor: COLORS.teal, borderRadius: 4 }, progressLabel: { color: COLORS.muted, fontSize: 10, fontWeight: '800', letterSpacing: 1 }, field: { marginBottom: 14 }, label: { fontSize: 13, fontWeight: '700', color: COLORS.ink, marginBottom: 7 }, input: { backgroundColor: COLORS.paper, borderColor: COLORS.line, borderWidth: 1, minHeight: 50, borderRadius: 13, paddingHorizontal: 14, color: COLORS.ink, fontSize: 15 }, multiline: { minHeight: 88, paddingTop: 13, textAlignVertical: 'top' }, notice: { backgroundColor: '#F5F1E8', borderRadius: 13, padding: 13, flexDirection: 'row', gap: 10, marginVertical: 8 }, noticeIcon: { color: COLORS.amber, fontWeight: '900', fontSize: 16 }, noticeText: { flex: 1, color: '#66512F', fontSize: 12, lineHeight: 18 },
   tradeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, marginBottom: 18 }, tradeOption: { width: '48%', minHeight: 70, backgroundColor: COLORS.paper, borderWidth: 1, borderColor: COLORS.line, borderRadius: 14, padding: 11, justifyContent: 'center' }, tradeIcon: { fontSize: 21, marginBottom: 4 }, tradeText: { color: COLORS.ink, fontSize: 12, fontWeight: '700' },
   availabilityOptions: { gap: 8, marginTop: 12, marginBottom: 12 }, availabilityOption: { backgroundColor: COLORS.paper, borderWidth: 1.5, borderColor: COLORS.line, borderRadius: 14, padding: 13 },
+  listingCard: { backgroundColor: COLORS.paper, borderWidth: 1, borderColor: COLORS.line, borderRadius: 15, padding: 14, marginTop: 9, gap: 5 }, listingHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }, listingIntro: { color: COLORS.ink, fontSize: 13, lineHeight: 19, marginTop: 3 },
   privacyCard: { backgroundColor: COLORS.tealLight, padding: 15, borderRadius: 16, marginBottom: 12, gap: 5 }, privacyTitle: { color: COLORS.teal, fontSize: 14, fontWeight: '800' }, privacyLegal: { color: COLORS.teal, fontSize: 10, fontWeight: '700', marginTop: 4 }, modeCard: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 14, borderRadius: 15, backgroundColor: COLORS.paper, borderWidth: 1.5, borderColor: COLORS.line, marginBottom: 9 }, modeActive: { borderColor: COLORS.teal }, recommended: { fontSize: 9, letterSpacing: 0.8, color: COLORS.green }, optional: { fontSize: 9, letterSpacing: 0.8, color: COLORS.amber },
   mapPreview: { height: 175, borderRadius: 15, backgroundColor: '#DDE9E1', marginBottom: 11, overflow: 'hidden', justifyContent: 'center', alignItems: 'center' }, roadOne: { position: 'absolute', height: 14, width: '130%', backgroundColor: '#FFFFFF', transform: [{ rotate: '-16deg' }] }, roadTwo: { position: 'absolute', height: 12, width: '110%', backgroundColor: '#FFFFFF', transform: [{ rotate: '43deg' }] }, park: { position: 'absolute', left: 15, top: 17, width: 80, height: 42, borderRadius: 20, backgroundColor: '#C2DDBD', alignItems: 'center', justifyContent: 'center' }, parkText: { fontSize: 8, color: '#52775A', fontWeight: '800' }, mapHome: { position: 'absolute', top: 46, right: 42, width: 34, height: 34, backgroundColor: '#FFFFFF', borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, mapPin: { width: 40, height: 40, borderRadius: 21, backgroundColor: COLORS.teal, borderWidth: 5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', elevation: 2 }, mapCaption: { fontSize: 10, color: COLORS.ink, fontWeight: '700', marginTop: 6, backgroundColor: '#FFFFFFCC', paddingHorizontal: 8, borderRadius: 8 }, mapButton: { position: 'absolute', right: 10, bottom: 10, backgroundColor: COLORS.paper, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9 }, mapButtonText: { color: COLORS.teal, fontSize: 11, fontWeight: '800' }, consentRow: { flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 8 }, checkbox: { width: 22, height: 22, borderWidth: 1.5, borderColor: '#9BAAA5', borderRadius: 6, alignItems: 'center', justifyContent: 'center' }, checked: { backgroundColor: COLORS.teal, borderColor: COLORS.teal }, checkmark: { color: '#FFFFFF', fontWeight: '900' }, consentText: { flex: 1, color: COLORS.ink, fontSize: 12, lineHeight: 17 },
   successMark: { width: 58, height: 58, borderRadius: 30, backgroundColor: '#DCF2E4', alignItems: 'center', justifyContent: 'center', marginTop: 16, marginBottom: 8 }, successGlyph: { fontSize: 30, color: COLORS.green, fontWeight: '900' }, workerPreview: { flexDirection: 'row', gap: 13, backgroundColor: COLORS.paper, borderRadius: 17, borderWidth: 1, borderColor: COLORS.line, padding: 16, marginVertical: 12 }, avatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' }, avatarText: { color: '#FFFFFF', fontSize: 22, fontWeight: '800' }, available: { color: COLORS.muted, fontSize: 11, marginTop: 7 }, greenDot: { color: COLORS.green }, phaseTag: { padding: 13, backgroundColor: COLORS.tealLight, alignItems: 'center', borderRadius: 12, marginVertical: 14 }, phaseTagText: { color: COLORS.teal, fontSize: 10, fontWeight: '900', letterSpacing: 1 },
