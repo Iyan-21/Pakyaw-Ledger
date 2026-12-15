@@ -14,7 +14,7 @@ The provided HTML mockup is preserved in [`docs/Pakyaw-Ledger-Reference-Mockup.h
 
 ## Demo day setup
 
-This branch is the demo fallback. It includes the Phase 1 onboarding flow and a local Phase 2 interaction prototype for worker availability (Available, Busy, Off) and location privacy. It does not require Supabase, API keys, or accounts with an external service. Signup and availability choices use temporary in-app state; refreshing or restarting the app clears the demo data.
+This branch is the demo fallback. It includes the Phase 1 onboarding flow and a local Phase 2 interaction prototype for worker availability (Available, Busy, Off) and location privacy. The demo app does not connect to Supabase and works without API keys. Signup and availability choices use temporary in-app state; refreshing or restarting the app clears the demo data.
 
 ### Requirements
 
@@ -52,14 +52,15 @@ Scan the displayed QR code with Expo Go on Android. Keep the development server 
 - Worker profile and location-choice data are temporary demo state and are not saved to an account or database.
 - Any displayed map/pin is illustrative. It does not use GPS, request location permission, or represent a saved coordinate.
 - Selecting the optional live location choice is only a UI demonstration. It does not start live location sharing.
-- There is no Supabase project, real authentication, persistent storage, real map, live location sharing, or backend-enforced location privacy in this prototype.
+- This demo app has no real authentication, persistent storage, real map, live location sharing, or backend-enforced location privacy.
 
 For Android native build setup, use the [Expo environment setup guide](https://docs.expo.dev/get-started/set-up-your-environment/). If a native Android build fails, use the browser or Expo Go instructions above for the demo; those do not require building a standalone Android app.
 
 ## Phase status
 
-- **Phase 1 (in progress):** demo onboarding and worker profile/location-choice flow.
-- **Later:** Supabase project/auth, real map and privacy enforcement, and the remaining feature phases in the build brief.
+- **Phase 1:** local demo onboarding and worker profile/location-choice flow.
+- **Phase 2 foundation:** initial Supabase profiles, worker listings, availability, and private location-preference schema is in [`supabase/migrations/20261215000100_phase2_profiles_and_availability.sql`](supabase/migrations/20261215000100_phase2_profiles_and_availability.sql). It has not been applied to or verified against the team project, and the app is not connected to Supabase yet.
+- **Still to do:** apply and verify the migration, implement real authentication and RLS checks, and design the real map and privacy-safe location service before enabling GPS or live sharing.
 - UI copy is English for this first prototype. Bisaya and Tagalog translations are planned for a later iteration.
 - Dark theme support and on-device persistence are not implemented yet.
 
