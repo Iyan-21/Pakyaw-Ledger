@@ -415,7 +415,7 @@ export default function OnboardingScreen() {
 
           {screen === 'home' && <>
             <View style={styles.successMark}><Text style={styles.successGlyph}>✓</Text></View>
-            <Text style={styles.eyebrow}>{supabase ? 'WORKER PROFILE' : 'PHASE 1 DEMO'}</Text>
+            <Text style={styles.eyebrow}>{supabase ? role === 'worker' ? 'WORKER PROFILE' : 'HOMEOWNER ACCOUNT' : 'PHASE 1 DEMO'}</Text>
             <Text style={styles.title}>You’re ready,{ '\n' }{name.trim() || 'neighbor'}.</Text>
             <Text style={styles.lead}>{role === 'worker' ? supabase ? 'Your worker profile and availability are saved to your account. Location sharing is not active in this build.' : 'Your worker profile is set up for the demo. Your chosen trade is ready for the next phase.' : 'Your homeowner account is ready. Explore how the app will help you find trusted local workers.'}</Text>
             {role === 'worker' ? <>
