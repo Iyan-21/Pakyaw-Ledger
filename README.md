@@ -14,7 +14,7 @@ The provided HTML mockup is preserved in [`docs/Pakyaw-Ledger-Reference-Mockup.h
 
 ## Demo day setup
 
-This branch is the fallback for the Phase 1 demo. It does not require Supabase, API keys, or accounts with an external service. The signup flows use temporary in-app state; refreshing or restarting the app clears the demo data.
+This branch is the demo fallback. It includes the Phase 1 onboarding flow and a local Phase 2 interaction prototype for worker availability (Available, Busy, Off) and location privacy. It does not require Supabase, API keys, or accounts with an external service. Signup and availability choices use temporary in-app state; refreshing or restarting the app clears the demo data.
 
 ### Requirements
 
@@ -48,9 +48,11 @@ Scan the displayed QR code with Expo Go on Android. Keep the development server 
 ### What this demo does and does not do
 
 - Homeowner and worker onboarding flows are clickable.
+- Worker availability can be changed between Available, Busy, and Off on the completion screen. This only changes the local demo display; it does not publish availability to homeowners.
 - Worker profile and location-choice data are temporary demo state and are not saved to an account or database.
 - Any displayed map/pin is illustrative. It does not use GPS, request location permission, or represent a saved coordinate.
-- There is no Supabase project, real authentication, persistent storage, real map, live location sharing, or location privacy enforcement in this prototype.
+- Selecting the optional live location choice is only a UI demonstration. It does not start live location sharing.
+- There is no Supabase project, real authentication, persistent storage, real map, live location sharing, or backend-enforced location privacy in this prototype.
 
 For Android native build setup, use the [Expo environment setup guide](https://docs.expo.dev/get-started/set-up-your-environment/). If a native Android build fails, use the browser or Expo Go instructions above for the demo; those do not require building a standalone Android app.
 
