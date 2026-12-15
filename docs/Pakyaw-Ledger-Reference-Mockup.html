@@ -1,0 +1,499 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Pakyaw Ledger</title>
+<meta name="claude:search" content="A clickable phone-app mockup for finding and trusting neighborhood plumbers, electricians, aircon cleaners and carpenters. Tap a pin on a map of nearby workers to see skills, rates and job photos, check a fair-price estimator, and switch to the worker side to log finished jobs. Labels are in Bisaya with English hints. All data is sample data.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{
+  /* Layout: one phone-sized app centred on the page, with a short demo guide beside it on wide screens.
+     Palette: deep teal for trust, one colour per trade (water blue, amber, cyan, wood brown). */
+  --bg:#E8F0ED; --surface:#FFFFFF; --surface-2:#F2F7F5; --ink:#14201E; --muted:#54675F; --line:#D3DFDA;
+  --accent:#0F6B63; --accent-ink:#FFFFFF; --accent-soft:#DAEFEA;
+  --good:#1B7F47; --good-soft:#DCF2E4; --warn:#8F5400; --warn-soft:#FBEACB; --bad:#B3261E; --bad-soft:#F9DDDA;
+  --land:#E3ECE7; --block:#D1DDD7; --road:#FFFFFF; --water:#B7D7E5; --park:#C6E2C0; --tree:#9BCB93; --label:#58695F;
+  --c-tubero:#2A78A8; --c-elek:#B87D00; --c-aircon:#0B8A96; --c-panday:#8A5A33;
+  --shadow:0 12px 34px rgba(10,30,26,.18);
+  --font-display:'Space Grotesk',system-ui,sans-serif;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0B1412; --surface:#13201D; --surface-2:#1A2A26; --ink:#E7F0ED; --muted:#9BB0AA; --line:#263A35;
+    --accent:#4DC4B2; --accent-ink:#04201B; --accent-soft:#16332E;
+    --good:#5BD08A; --good-soft:#143324; --warn:#F0B454; --warn-soft:#3A2A0C; --bad:#FF8A80; --bad-soft:#3E1714;
+    --land:#182723; --block:#20332E; --road:#2C403B; --water:#1D4151; --park:#1F3A25; --tree:#2D5B37; --label:#8FA59F;
+    --c-tubero:#58A9D8; --c-elek:#E9B63A; --c-aircon:#3CC4D1; --c-panday:#C48A5E;
+    --shadow:0 12px 34px rgba(0,0,0,.5); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0B1412; --surface:#13201D; --surface-2:#1A2A26; --ink:#E7F0ED; --muted:#9BB0AA; --line:#263A35;
+  --accent:#4DC4B2; --accent-ink:#04201B; --accent-soft:#16332E;
+  --good:#5BD08A; --good-soft:#143324; --warn:#F0B454; --warn-soft:#3A2A0C; --bad:#FF8A80; --bad-soft:#3E1714;
+  --land:#182723; --block:#20332E; --road:#2C403B; --water:#1D4151; --park:#1F3A25; --tree:#2D5B37; --label:#8FA59F;
+  --c-tubero:#58A9D8; --c-elek:#E9B63A; --c-aircon:#3CC4D1; --c-panday:#C48A5E;
+  --shadow:0 12px 34px rgba(0,0,0,.5); color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--font-display);margin:0;line-height:1.2;text-wrap:balance}
+p{margin:0}
+.muted{color:var(--muted)}
+.en{display:block;color:var(--muted);font-size:12px;font-weight:400}
+
+.stage{height:100%;display:flex;align-items:center;justify-content:center;gap:56px}
+.guide{display:none;max-width:290px}
+.guide h1{font-size:28px;margin-bottom:8px}
+.guide p{color:var(--muted);margin-bottom:16px}
+.guide ol{margin:0;padding-left:20px;display:grid;gap:10px}
+.guide li::marker{color:var(--accent);font-weight:600}
+@media (min-width:900px){.guide{display:block}}
+
+.phone{position:relative;width:100%;max-width:400px;height:100%;max-height:820px;display:flex;flex-direction:column;
+  background:var(--surface);border:1px solid var(--line);border-radius:28px;overflow:hidden;box-shadow:var(--shadow)}
+.top{padding:12px 16px 12px;border-bottom:1px solid var(--line);display:grid;gap:10px;background:var(--surface)}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand strong{font-family:var(--font-display);font-size:18px}
+.brand span{font-size:12px;color:var(--muted)}
+.demo{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--warn);background:var(--warn-soft);padding:3px 8px;border-radius:999px;white-space:nowrap}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;padding:8px 6px;border-radius:9px;font-weight:600;color:var(--muted);min-height:40px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+
+.screen{flex:1;min-height:0;overflow-y:auto;position:relative}
+.screen.is-map{overflow:hidden;display:flex;flex-direction:column}
+.pad{padding:16px;display:grid;gap:16px;align-content:start}
+.nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-top:1px solid var(--line);background:var(--surface)}
+.nav button{border:0;background:transparent;display:grid;justify-items:center;gap:2px;padding:9px 4px 10px;min-height:56px;color:var(--muted);font-size:12px;font-weight:500}
+.nav button[aria-current="page"]{color:var(--accent);font-weight:600}
+
+h2{font-size:22px}
+.svc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.svc{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:14px;display:grid;gap:10px;text-align:left;min-height:112px;align-content:space-between}
+.svc:hover{border-color:var(--accent)}
+.svc .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;background:var(--c)}
+.svc strong{display:block;font-size:15px}
+.callout{background:var(--accent-soft);border-radius:16px;padding:14px;display:grid;gap:10px}
+.callout h3{font-size:15px}
+.callout ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.callout li{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:start}
+.callout li svg{color:var(--accent);margin-top:2px}
+.btn{border:1px solid var(--line);background:var(--surface);padding:11px 14px;border-radius:12px;font-weight:600;min-height:44px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.block{width:100%}
+.link{border:0;background:none;color:var(--accent);font-weight:600;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
+
+.mapbar{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;border-bottom:1px solid var(--line);scrollbar-width:none;background:var(--surface)}
+.mapbar::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font-weight:600;font-size:13px;min-height:36px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+#sheetwrap{display:contents}
+.brand strong,.brand div span{display:block}
+.mapbox{flex:1 1 0;min-height:200px;overflow-y:auto;overflow-x:hidden;background:var(--land);scrollbar-width:none}
+.mapbox::-webkit-scrollbar{display:none}
+.mapbox svg{display:block;width:100%;height:auto}
+.pin{cursor:pointer}
+.pin .pin-in{transition:transform .18s ease}
+.pin.sel .pin-in{transform:scale(1.3)}
+.pin:focus-visible{outline:none}
+.pin:focus-visible circle.disc{stroke:var(--ink);stroke-width:4}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2s ease-out infinite}
+@keyframes pulse{from{transform:scale(1);opacity:.5}to{transform:scale(3.2);opacity:0}}
+.sheet{flex:0 1 auto;min-height:0;max-height:52%;overflow-y:auto;background:var(--surface);border-top:1px solid var(--line);border-radius:20px 20px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.12);padding:14px 16px 16px;display:grid;gap:12px;animation:rise .22s ease-out}
+@keyframes rise{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.sheet-h{display:grid;grid-template-columns:48px 1fr 36px;gap:12px;align-items:start}
+.sheet-t{display:grid;gap:2px;min-width:0}
+.sheet-t strong{font-family:var(--font-display);font-size:17px}
+.av{width:48px;height:48px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-family:var(--font-display);font-weight:700;font-size:16px}
+.av.lg{width:64px;height:64px;font-size:22px}
+.x{border:0;background:var(--surface-2);width:36px;height:36px;border-radius:50%;display:grid;place-items:center}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;width:fit-content}
+.pill.ok{background:var(--good-soft);color:var(--good)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.lbl{display:block;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.skills{display:flex;flex-wrap:wrap;gap:6px}
+.skill{background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12.5px}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kv>div{background:var(--surface-2);border-radius:12px;padding:8px 10px;min-width:0}
+.kv b{font-family:var(--font-display);font-size:15px;font-variant-numeric:tabular-nums}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.photo{position:relative;aspect-ratio:4/3;border-radius:12px;display:grid;place-items:center;color:var(--c);overflow:hidden}
+.photo.before{background:repeating-linear-gradient(135deg,var(--warn-soft) 0 8px,var(--surface-2) 8px 16px)}
+.photo.after{background:linear-gradient(160deg,var(--good-soft),var(--surface-2))}
+.photo .tag{position:absolute;left:6px;top:6px;font-size:11px;font-weight:600;background:var(--surface);border-radius:999px;padding:1px 8px}
+.photo .okmark{position:absolute;right:6px;bottom:6px;width:22px;height:22px;border-radius:50%;background:var(--good);color:#fff;display:grid;place-items:center}
+.photo-img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+.profile-top{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center}
+.back{border:0;background:none;display:inline-flex;align-items:center;gap:4px;color:var(--accent);font-weight:600;padding:4px 0;min-height:36px;width:fit-content}
+.sect{display:grid;gap:10px}
+.sect h3{font-size:15px}
+.job{border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px}
+.job-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.job-h strong{font-size:13.5px}
+.quote{border-left:3px solid var(--accent);padding:2px 0 2px 10px;display:grid;gap:2px}
+.quote small{color:var(--muted)}
+
+label.f{display:grid;gap:6px;font-weight:600}
+select,input[type=number]{width:100%;min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 12px;font-weight:500}
+.stepper{display:grid;grid-template-columns:44px 1fr 44px;gap:8px}
+.stepper button{border:1px solid var(--line);background:var(--surface);border-radius:12px;font-size:20px;min-height:44px}
+.stepper output{display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.result{background:var(--surface-2);border-radius:16px;padding:14px;display:grid;gap:12px}
+.result .big{font-family:var(--font-display);font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.bar{position:relative;height:12px;background:var(--line);border-radius:999px;margin:18px 0 22px}
+.band{position:absolute;top:0;bottom:0;background:var(--accent);border-radius:999px}
+.mark{position:absolute;top:-6px;width:4px;height:24px;background:var(--ink);border-radius:2px;transform:translateX(-2px)}
+.mark span{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:600;white-space:nowrap}
+.tick{position:absolute;top:18px;transform:translateX(-50%);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:12px;color:var(--muted)}
+
+.card{border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px}
+.progress{height:8px;background:var(--line);border-radius:999px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent)}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.slot{display:grid;gap:4px;justify-items:center}
+.slot .photo,.slot .photo-img{width:100%}
+.pick{position:relative;width:100%;aspect-ratio:4/3;border:2px dashed var(--line);border-radius:12px;display:grid;place-items:center;align-content:center;gap:2px;text-align:center;cursor:pointer;color:var(--muted);padding:6px}
+.pick b{color:var(--ink)}
+.pick span{font-size:12px}
+.pick:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.vh{position:absolute;opacity:0;width:1px;height:1px;overflow:hidden}
+.statrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.statrow>div{background:var(--surface-2);border-radius:14px;padding:12px}
+.statrow b{display:block;font-family:var(--font-display);font-size:24px;font-variant-numeric:tabular-nums}
+
+.toast{position:absolute;left:16px;right:16px;bottom:72px;background:var(--ink);color:var(--surface);padding:10px 14px;border-radius:12px;font-weight:500;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s;text-align:center;z-index:5}
+.toast.show{opacity:1;transform:none}
+@media (max-width:520px){.phone{border-radius:22px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="stage">
+  <aside class="guide">
+    <h1>Pakyaw Ledger</h1>
+    <p>Clickable demo of the neighborhood booking and trust app. All names, prices and photos are sample data.</p>
+    <ol>
+      <li>As a homeowner, pick a service on Balay.</li>
+      <li>On Mapa, tap a worker pin to see skills, rate and job photos.</li>
+      <li>Open Presyo to check if a quoted price is fair.</li>
+      <li>Switch to Trabahador, accept a request, add photos, then confirm as the homeowner.</li>
+    </ol>
+  </aside>
+
+  <main class="phone" id="phone" aria-label="Pakyaw Ledger demo app">
+    <header class="top">
+      <div class="brand">
+        <div><strong>Pakyaw Ledger</strong><span>Barangay Mabuhay</span></div>
+        <span class="demo">Sample data</span>
+      </div>
+      <div class="seg" role="group" aria-label="Pili ug papel">
+        <button type="button" data-a="role" data-v="owner" aria-pressed="true">Tag-iya sa balay</button>
+        <button type="button" data-a="role" data-v="worker" aria-pressed="false">Trabahador</button>
+      </div>
+    </header>
+    <div class="screen" id="screen"></div>
+    <nav class="nav" id="nav" aria-label="Nabigasyon"></nav>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </main>
+</div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const peso=n=>'₱'+Math.round(n).toLocaleString('en-PH');
+const ico=(p,sz=20,sw=2)=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const P={
+  check:'<path d="M5 12l5 5 9-10"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>', back:'<path d="M15 5l-7 7 7 7"/>',
+  home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>', map:'<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M8 16h2M12 16h2"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>', people:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c.8-3.6 3.4-5.5 7-5.5s6.2 1.9 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.4 2.2 4 5"/>'
+};
+const SVC={
+  tubero:{bis:'Tubero',en:'Plumber',color:'var(--c-tubero)',icon:'<path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/>'},
+  elek:{bis:'Elektrisyan',en:'Electrician',color:'var(--c-elek)',icon:'<path d="M13 2 5 13h6l-1 9 8-12h-6z"/>'},
+  aircon:{bis:'Aircon',en:'Aircon cleaner',color:'var(--c-aircon)',icon:'<path d="M12 2v20M4.5 7l15 10M19.5 7l-15 10"/>'},
+  panday:{bis:'Panday',en:'Carpenter',color:'var(--c-panday)',icon:'<path d="M3 21l9.5-9.5"/><path d="M11 6l5-3 5 5-3 5z"/>'}
+};
+const ORDER=['tubero','elek','aircon','panday'];
+const TASKS={
+  tubero:[['Ayuhon ang tulo nga gripo','Fix a dripping faucet',250,450],['Ilisan ang gripo','Replace a faucet',400,700],['Tangtangon ang barado nga lababo','Clear a clogged sink',500,900]],
+  elek:[['Ilisan ang outlet','Replace an outlet',200,400],['Ilisan ang switch','Replace a switch',150,300],['Ikabit ang ilaw sa kisame','Install a ceiling light',350,600]],
+  aircon:[['Limpyo sa window-type','Clean a window-type unit',500,800],['Limpyo sa split-type','Clean a split-type unit',800,1300],['Susihon ang tulo sa aircon','Check an aircon leak',600,1000]],
+  panday:[['Ayuhon ang pultahan','Fix a door',400,800],['Ilisan ang kandado','Replace a lock',300,600],['Himoon ang estante','Build a shelf',1200,2500]]
+};
+const W=[
+  {id:'w1',name:'Kuya Ben Alcala',short:'Ben',svc:'tubero',x:80,y:90,dist:'660 m',skills:['Gripo','Tubo','Barado nga drain','Water heater'],lo:300,hi:900,jobs:24,endo:9},
+  {id:'w2',name:'Ate Liza Pantaleon',short:'Liza',svc:'elek',x:300,y:130,dist:'570 m',skills:['Outlet','Switch','Wiring sa kisame','Breaker'],lo:200,hi:600,jobs:31,endo:12},
+  {id:'w3',name:'Mang Ruel Ybañez',short:'Ruel',svc:'elek',x:185,y:240,dist:'230 m',skills:['Outlet','Ilaw','Extension'],lo:150,hi:500,jobs:14,endo:5},
+  {id:'w4',name:'Tay Nanding Cabahug',short:'Nanding',svc:'panday',x:70,y:400,dist:'340 m',skills:['Pultahan','Estante','Bubong','Kandado'],lo:300,hi:2500,jobs:40,endo:15},
+  {id:'w5',name:'Kuya Dodong Villaflor',short:'Dodong',svc:'aircon',x:190,y:430,dist:'250 m',skills:['Window-type','Split-type','Pagsusi sa tulo'],lo:500,hi:1300,jobs:18,endo:6},
+  {id:'w6',name:'Kuya Jun Rosales',short:'Jun',svc:'tubero',x:300,y:300,dist:'290 m',skills:['Gripo','Lababo','Inodoro'],lo:250,hi:800,jobs:9,endo:3}
+];
+const ENDO=[
+  ['Dali ra miabot ug limpyo mo-trabaho.','Arrived quickly and worked cleanly.','Aling Maria S. · Purok 3'],
+  ['Klaro ang presyo gikan sa sinugdan. Walay dugang.','Clear price from the start. No extras.','Mang Tonyo R. · Purok 1'],
+  ['Gi-ayo gyud. Wala nay problema hangtod karon.','Fixed properly. No problem since.','Ate Joy L. · Purok 5']
+];
+const DATES=['Dis 3','Nob 26','Nob 14'], BY=['Maria S.','Tonyo R.','Joy L.'];
+const ini=n=>n.replace(/^(Kuya|Ate|Tay|Mang)\s+/,'').split(' ').map(s=>s[0]).slice(0,2).join('');
+const wById=id=>W.find(w=>w.id===id);
+
+const S={role:'owner',view:'home',filter:'all',sel:null,profile:null,from:'home',
+  rate:{svc:'tubero',task:0,qty:1,quote:''},job:{status:'none',before:null,after:null},req:'pending',extra:[]};
+
+function photo(kind,svc){
+  const s=SVC[svc];
+  return `<div class="photo ${kind}" style="--c:${s.color}"><span class="tag">${kind==='before'?'Una':'Human'}</span>${ico(s.icon,30,1.8)}${kind==='after'?`<span class="okmark">${ico(P.check,14,3)}</span>`:''}</div>`;
+}
+function jobsFor(w){
+  const t=TASKS[w.svc];
+  return [0,1,2].map(i=>({task:t[i][0],en:t[i][1],date:DATES[i],by:BY[i],before:'sample',after:'sample'}));
+}
+function jobCount(w){return w.jobs+(w.id==='w1'?S.extra.length:0)}
+function img(v,svc,kind){return v==='sample'?photo(kind,svc):`<img class="photo-img" src="${v}" alt="${kind==='before'?'Litrato sa una':'Litrato sa human'}">`}
+
+/* ---------- Homeowner views ---------- */
+function homeView(){
+  return `<div class="pad">
+    <div><h2>Maayong adlaw! Unsay ipaayo nimo karon?</h2><span class="en">Good day! What do you need fixed?</span></div>
+    <div class="svc-grid">${ORDER.map(k=>{const s=SVC[k];return `<button type="button" class="svc" data-a="svc" data-v="${k}"><span class="ic" style="--c:${s.color}">${ico(s.icon,22)}</span><span><strong>${s.bis}</strong><span class="en">${s.en}</span></span></button>`}).join('')}</div>
+    <section class="callout" aria-label="Unsay makuha nimo">
+      <h3>Nganong kasaligan ang Pakyaw Ledger<span class="en">Why you can trust it</span></h3>
+      <ul>
+        <li>${ico(P.check,18,2.6)}<span><b>Gi-verify sa barangay.</b> Ang mga trabahador gikan sa imong silingan.</span></li>
+        <li>${ico(P.tag,18,2.2)}<span><b>Presyo nga klaro.</b> Makita ang tipikal nga presyo sa dili pa mangayo.</span></li>
+        <li>${ico(P.cam,18,2.2)}<span><b>Litrato sa nahuman nga trabaho.</b> Gi-confirm sa tag-iya sa balay.</span></li>
+        <li>${ico(P.people,18,2.2)}<span><b>Girekomenda sa mga silingan.</b></span></li>
+      </ul>
+    </section>
+    <button type="button" class="btn block" data-a="go" data-v="rate">Tan-awa ang patas nga presyo</button>
+  </div>`;
+}
+function mapStatic(){
+  const xs=[[10,118],[132,243],[257,350]], ys=[[10,143],[157,323],[337,503],[517,683],[697,750]];
+  let h=`<rect width="360" height="760" fill="var(--land)"/>
+    <path d="M-10 722 C 90 700, 150 764, 250 738 S 350 716 380 726" stroke="var(--water)" stroke-width="20" fill="none"/>`;
+  [150,330,510,690].forEach(y=>h+=`<path d="M0 ${y}H360" stroke="var(--road)" stroke-width="14"/>`);
+  [125,250].forEach(x=>h+=`<path d="M${x} 0V760" stroke="var(--road)" stroke-width="14"/>`);
+  ys.forEach((y,yi)=>xs.forEach((x,xi)=>{
+    if(xi===2&&yi===2){
+      h+=`<rect x="${x[0]}" y="${y[0]}" width="${x[1]-x[0]}" height="${y[1]-y[0]}" rx="10" fill="var(--park)"/>`;
+      [[285,370],[322,400],[290,450],[325,480]].forEach(([cx,cy])=>h+=`<circle cx="${cx}" cy="${cy}" r="10" fill="var(--tree)"/>`);
+      return;
+    }
+    const cols=3, rows=Math.max(1,Math.floor((y[1]-y[0])/44)), cw=(x[1]-x[0])/cols, ch=(y[1]-y[0])/rows;
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)
+      h+=`<rect x="${x[0]+c*cw+5}" y="${y[0]+r*ch+5}" width="${cw-10}" height="${ch-10}" rx="5" fill="var(--block)"/>`;
+  }));
+  h+=`<text x="132" y="154" font-size="9" fill="var(--label)">Calle Mabuhay</text><text x="132" y="334" font-size="9" fill="var(--label)">Purok 4 Road</text>
+    <text x="8" y="740" font-size="9" fill="var(--label)">Sapa</text>
+    <g transform="translate(188 330)"><circle class="pulse" r="8" fill="var(--accent)"/><circle r="8" fill="var(--accent)" stroke="var(--surface)" stroke-width="3"/>
+      <text y="26" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)" stroke="var(--land)" stroke-width="3" paint-order="stroke">Ania ka</text></g>
+    <g id="pins"></g>`;
+  return `<svg viewBox="0 0 360 760" role="img" aria-label="Mapa sa mga trabahador duol nimo">${h}</svg>`;
+}
+function pinsHTML(){
+  return W.filter(w=>S.filter==='all'||w.svc===S.filter).map(w=>{
+    const s=SVC[w.svc];
+    return `<g transform="translate(${w.x} ${w.y})" class="pin${w.id===S.sel?' sel':''}" data-pin="${w.id}" role="button" tabindex="0" aria-label="${w.name}, ${s.bis}"><g class="pin-in">
+      <circle class="disc" r="17" fill="${s.color}" stroke="var(--surface)" stroke-width="3"/>
+      <g transform="translate(-9 -9) scale(.75)" style="color:#fff" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${s.icon}</g>
+      </g><text y="34" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)" stroke="var(--land)" stroke-width="3" paint-order="stroke">${w.short}</text></g>`;
+  }).join('');
+}
+function mapView(){
+  const chips=[['all','Tanan']].concat(ORDER.map(k=>[k,SVC[k].bis]));
+  return `<div class="mapbar" id="chips">${chips.map(([k,l])=>`<button type="button" class="chip" data-a="filter" data-v="${k}" aria-pressed="${S.filter===k}">${l}</button>`).join('')}</div>
+    <div class="mapbox" id="mapbox">${mapStatic()}</div><div id="sheetwrap"></div>`;
+}
+function sheetHTML(w){
+  const s=SVC[w.svc], j=jobsFor(w)[0];
+  return `<section class="sheet" aria-label="Detalye ni ${w.name}">
+    <div class="sheet-h"><div class="av" style="--c:${s.color}">${ini(w.name)}</div>
+      <div class="sheet-t"><strong>${w.name}</strong><span class="muted">${s.bis} · ${s.en}</span><span class="pill ok">${ico(P.check,12,3)} Gi-verify sa barangay</span></div>
+      <button type="button" class="x" data-a="close" aria-label="Isira">${ico(P.x,18)}</button></div>
+    <div><span class="lbl">Mga kahanas</span><div class="skills">${w.skills.map(k=>`<span class="skill">${k}</span>`).join('')}</div></div>
+    <div class="kv"><div><span class="lbl">Presyo</span><b>${peso(w.lo)}–${peso(w.hi)}</b></div><div><span class="lbl">Gilay-on</span><b>${w.dist}</b></div><div><span class="lbl">Na-confirm</span><b>${jobCount(w)}</b></div></div>
+    <div><span class="lbl">Litrato sa trabaho · ${j.task}</span><div class="photos">${photo('before',w.svc)}${photo('after',w.svc)}</div></div>
+    <div class="btns"><button type="button" class="btn primary" data-a="profile" data-v="${w.id}">Tan-awa ang profile</button><button type="button" class="btn" data-a="ask" data-v="${w.id}">Pangayo ug presyo</button></div>
+  </section>`;
+}
+function profileView(id,self){
+  const w=wById(id), s=SVC[w.svc];
+  const jobs=(self?S.extra.map(e=>({task:e.task,date:'Karon',by:e.by,before:e.before,after:e.after})):[]).concat(jobsFor(w));
+  const endo=[ENDO[(W.indexOf(w))%3],ENDO[(W.indexOf(w)+1)%3]];
+  return `<div class="pad">
+    ${self?'':`<button type="button" class="back" data-a="back">${ico(P.back,18,2.4)} Balik</button>`}
+    <div class="profile-top"><div class="av lg" style="--c:${s.color}">${ini(w.name)}</div>
+      <div style="display:grid;gap:3px"><h2 style="font-size:20px">${w.name}</h2><span class="muted">${s.bis} · ${s.en}</span><span class="pill ok">${ico(P.check,12,3)} Gi-verify sa barangay</span></div></div>
+    <div class="kv"><div><span class="lbl">Na-confirm</span><b>${jobCount(w)}</b></div><div><span class="lbl">Rekomendasyon</span><b>${w.endo}</b></div><div><span class="lbl">Presyo</span><b>${peso(w.lo)}–${peso(w.hi)}</b></div></div>
+    <div class="sect"><h3>Mga kahanas<span class="en">Skills</span></h3><div class="skills">${w.skills.map(k=>`<span class="skill">${k}</span>`).join('')}</div></div>
+    <div class="sect"><h3>Mga nahuman nga trabaho<span class="en">Photo-confirmed jobs</span></h3>
+      ${jobs.map(j=>`<div class="job"><div class="job-h"><strong>${j.task}</strong><span class="muted">${j.date}</span></div>
+        <div class="photos">${img(j.before,w.svc,'before')}${img(j.after,w.svc,'after')}</div>
+        <span class="pill ok">${ico(P.check,12,3)} Gi-confirm ni ${j.by}</span></div>`).join('')}</div>
+    <div class="sect"><h3>Girekomenda sa mga silingan<span class="en">Neighbor endorsements (sample)</span></h3>
+      ${endo.map(e=>`<div class="quote"><span>“${e[0]}”</span><small>${e[1]}</small><small><b>${e[2]}</b></small></div>`).join('')}</div>
+    ${self?'':`<button type="button" class="btn primary block" data-a="ask" data-v="${w.id}">Pangayo ug presyo</button>`}
+  </div>`;
+}
+function rateView(){
+  const r=S.rate;
+  return `<div class="pad">
+    <div><h2>Patas nga presyo</h2><span class="en">Fair price estimator</span></div>
+    <label class="f" for="r-svc">Serbisyo<select id="r-svc">${ORDER.map(k=>`<option value="${k}"${k===r.svc?' selected':''}>${SVC[k].bis} (${SVC[k].en})</option>`).join('')}</select></label>
+    <label class="f" for="r-task">Trabaho<select id="r-task">${TASKS[r.svc].map((t,i)=>`<option value="${i}"${i===r.task?' selected':''}>${t[0]}</option>`).join('')}</select></label>
+    <div class="f" style="display:grid;gap:6px;font-weight:600"><span id="qty-l">Kantidad (yunit)</span>
+      <div class="stepper"><button type="button" data-a="qty" data-v="-1" aria-label="Kuhaan">−</button><output id="qty" aria-labelledby="qty-l">${r.qty}</output><button type="button" data-a="qty" data-v="1" aria-label="Dugangan">+</button></div></div>
+    <div id="rate-out"></div>
+    <label class="f" for="r-quote">Unsa ang gipangayo nga presyo? <span class="en">What price were you quoted? (optional)</span>
+      <input id="r-quote" type="number" inputmode="numeric" min="0" placeholder="pananglitan 600" value="${r.quote}"></label>
+    <p class="note">Sample nga presyo para sa demo. Sa tinuod nga app, ang mga hanay gikan sa survey sa mga trabahador sa barangay.</p>
+  </div>`;
+}
+function rateOut(){
+  const r=S.rate, t=TASKS[r.svc][r.task], lo=t[2]*r.qty, hi=t[3]*r.qty, max=hi*1.6, q=parseFloat(r.quote);
+  const pct=v=>Math.max(0,Math.min(100,v/max*100));
+  let verdict='';
+  if(q>0){
+    verdict=q<lo*0.8?`<span class="pill warn">Barato kaayo. Pangutana unsay apil.</span>`
+      :q<=hi?`<span class="pill ok">${ico(P.check,12,3)} Patas ang presyo</span>`
+      :`<span class="pill bad">Taas kaayo. Pangayo ug breakdown.</span>`;
+  }
+  return `<div class="result"><div><span class="lbl">${t[0]} · ${t[1]}</span><div class="big">${peso(lo)} – ${peso(hi)}</div><span class="muted">para sa ${r.qty} ka yunit</span></div>
+    <div class="bar" role="img" aria-label="Tipikal nga presyo ${peso(lo)} hangtod ${peso(hi)}">
+      <div class="band" style="left:${pct(lo)}%;width:${pct(hi)-pct(lo)}%"></div>
+      ${q>0?`<div class="mark" style="left:${pct(q)}%"><span>${peso(q)}</span></div>`:''}
+      <span class="tick" style="left:${pct(lo)}%">${peso(lo)}</span><span class="tick" style="left:${pct(hi)}%">${peso(hi)}</span></div>
+    ${verdict}</div>`;
+}
+
+/* ---------- Worker views ---------- */
+function dashView(){
+  const req=S.req==='pending'?`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>Bag-ong hangyo</strong><span class="pill warn">Bag-o</span></div>
+      <div><b>Maria S.</b> · Purok 3<br><span class="muted">Ilisan ang gripo · Replace a faucet</span></div>
+      <div class="kv" style="grid-template-columns:1fr 1fr"><div><span class="lbl">Gi-estimate</span><b>${peso(400)}–${peso(700)}</b></div><div><span class="lbl">Gilay-on</span><b>180 m</b></div></div>
+      <div class="btns"><button type="button" class="btn primary" data-a="accept">Dawaton</button><button type="button" class="btn" data-a="decline">Dili</button></div></div>`
+    :S.req==='declined'?`<div class="card"><span class="muted">Wala nay bag-ong hangyo karon.</span></div>`
+    :`<div class="card"><span class="pill ok">${ico(P.check,12,3)} Gidawat</span><span>Human sa trabaho, pagdugang ug litrato sa Trabaho.</span><button type="button" class="btn block" data-a="go" data-v="joblog">Adto sa Trabaho</button></div>`;
+  const pctDone=Math.min(100,70+S.extra.length*10);
+  return `<div class="pad">
+    <div><h2>Maayong adlaw, Kuya Ben</h2><span class="en">Tubero · Gi-verify sa barangay</span></div>
+    <div class="card"><div style="display:flex;justify-content:space-between"><strong>Kompleto ang imong profile</strong><b>${pctDone}%</b></div>
+      <div class="progress"><i style="width:${pctDone}%"></i></div><span class="note">${pctDone<100?'Dugang ug litrato sa nahuman nga trabaho para mas daghan ang motoo.':'Kompleto na. Maayo kaayo!'}</span></div>
+    ${req}
+    <div class="statrow"><div><span class="lbl">Na-confirm nga trabaho</span><b>${jobCount(wById('w1'))}</b></div><div><span class="lbl">Rekomendasyon</span><b>9</b></div></div>
+  </div>`;
+}
+function slot(which){
+  const v=S.job[which], label=which==='before'?'Una':'Human';
+  if(v) return `<div class="slot">${img(v,'tubero',which)}<button type="button" class="link" data-a="clearphoto" data-v="${which}">Ilisan</button></div>`;
+  return `<div class="slot"><label class="pick">${ico(P.cam,24)}<b>${label}</b><span>Pagdugang ug litrato</span><input class="vh" type="file" accept="image/*" data-photo="${which}" id="ph-${which}"></label>
+    <button type="button" class="link" data-a="samplephoto" data-v="${which}">o gamita ang sample</button></div>`;
+}
+function jobLogView(){
+  const j=S.job; let body;
+  if(j.status==='none') body=`<div class="card"><strong>Walay aktibo nga trabaho</strong><span class="muted">Dawata una ang hangyo sa Panid.</span><button type="button" class="btn block" data-a="go" data-v="dash">Adto sa Panid</button></div>`;
+  else if(j.status==='active') body=`<div class="card"><div><strong>Humana na ang trabaho?</strong><span class="en">Is the job done? Add before and after photos.</span></div>
+      <div class="muted">Maria S. · Ilisan ang gripo</div><div class="slots">${slot('before')}${slot('after')}</div>
+      <button type="button" class="btn primary block" data-a="sendjob" ${j.before&&j.after?'':'disabled'}>Ipadala alang sa pag-confirm</button>
+      ${j.before&&j.after?'':'<span class="note">Kinahanglan ang duha ka litrato.</span>'}</div>`;
+  else if(j.status==='waiting') body=`<div class="card"><span class="pill warn">Naghulat sa pag-confirm ni Maria</span>
+      <div class="photos">${img(j.before,'tubero','before')}${img(j.after,'tubero','after')}</div>
+      <div class="callout"><span class="note" style="color:var(--ink)"><b>Para sa demo:</b> sa tinuod nga app, si Maria ang mo-confirm sa iyang telepono.</span>
+      <button type="button" class="btn primary" data-a="confirmjob">I-confirm isip si Maria</button></div></div>`;
+  else body=`<div class="card"><span class="pill ok">${ico(P.check,12,3)} Na-confirm na!</span><span>Gidugang ang trabaho sa imong profile. Karon ${jobCount(wById('w1'))} na ang imong na-confirm nga trabaho.</span>
+      <button type="button" class="btn block" data-a="go" data-v="myprofile">Tan-awa ang imong profile</button></div>`;
+  return `<div class="pad"><div><h2>Mga Trabaho</h2><span class="en">Job log with photo proof</span></div>${body}</div>`;
+}
+
+/* ---------- Shell ---------- */
+const NAV={owner:[['home','Balay',P.home],['map','Mapa',P.map],['rate','Presyo',P.calc]],worker:[['dash','Panid',P.grid],['joblog','Trabaho',P.cam],['myprofile','Profile',P.user]]};
+function render(){
+  const scr=$('#screen'); const v=S.view;
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.role)));
+  $('#nav').innerHTML=NAV[S.role].map(([k,l,p])=>`<button type="button" data-a="go" data-v="${k}" ${(v===k||(v==='profile'&&k==='map'))?'aria-current="page"':''}>${ico(p,22)}<span>${l}</span></button>`).join('');
+  scr.classList.toggle('is-map',v==='map');
+  scr.scrollTop=0;
+  if(v==='home')scr.innerHTML=homeView();
+  else if(v==='map'){scr.innerHTML=mapView();$('#pins').innerHTML=pinsHTML();if(S.sel)showSheet(false)}
+  else if(v==='profile')scr.innerHTML=profileView(S.profile,false);
+  else if(v==='rate'){scr.innerHTML=rateView();$('#rate-out').innerHTML=rateOut()}
+  else if(v==='dash')scr.innerHTML=dashView();
+  else if(v==='joblog')scr.innerHTML=jobLogView();
+  else if(v==='myprofile')scr.innerHTML=profileView('w1',true);
+}
+function showSheet(scroll=true){
+  const w=wById(S.sel); $('#sheetwrap').innerHTML=w?sheetHTML(w):'';
+  $('#pins').innerHTML=pinsHTML();
+  if(w&&scroll){
+    requestAnimationFrame(()=>{
+      const box=$('#mapbox'), svg=box.querySelector('svg'), k=svg.getBoundingClientRect().width/360;
+      box.scrollTo({top:Math.max(0,w.y*k-box.clientHeight/2),behavior:'smooth'});
+    });
+  } else if(w){
+    requestAnimationFrame(()=>{const box=$('#mapbox'),k=box.querySelector('svg').getBoundingClientRect().width/360;box.scrollTop=Math.max(0,w.y*k-box.clientHeight/2)});
+  }
+}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2400)}
+
+const phone=$('#phone');
+phone.addEventListener('click',e=>{
+  const pin=e.target.closest('[data-pin]');
+  if(pin){S.sel=pin.dataset.pin;showSheet();return}
+  const el=e.target.closest('[data-a]'); if(!el)return;
+  const a=el.dataset.a, v=el.dataset.v;
+  switch(a){
+    case 'role':S.role=v;S.view=v==='owner'?'home':'dash';S.sel=null;render();break;
+    case 'go':if(v!=='map')S.sel=S.sel;S.view=v;render();break;
+    case 'svc':S.filter=v;S.sel=null;S.view='map';render();break;
+    case 'filter':S.filter=v;if(S.sel&&v!=='all'&&wById(S.sel).svc!==v)S.sel=null;
+      document.querySelectorAll('#chips .chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.v===v)));
+      $('#pins').innerHTML=pinsHTML();$('#sheetwrap').innerHTML=S.sel?sheetHTML(wById(S.sel)):'';break;
+    case 'close':S.sel=null;$('#sheetwrap').innerHTML='';$('#pins').innerHTML=pinsHTML();break;
+    case 'profile':S.profile=v;S.from='map';S.view='profile';render();break;
+    case 'back':S.view=S.from||'map';render();break;
+    case 'ask':toast('Demo: gipadala ang hangyo ni '+wById(v).short);break;
+    case 'qty':S.rate.qty=Math.max(1,Math.min(10,S.rate.qty+parseInt(v,10)));$('#qty').textContent=S.rate.qty;$('#rate-out').innerHTML=rateOut();break;
+    case 'accept':S.req='accepted';S.job={status:'active',before:null,after:null};S.view='joblog';render();toast('Gidawat ang hangyo ni Maria');break;
+    case 'decline':S.req='declined';render();break;
+    case 'samplephoto':S.job[v]='sample';render();break;
+    case 'clearphoto':S.job[v]=null;render();break;
+    case 'sendjob':S.job.status='waiting';render();break;
+    case 'confirmjob':
+      S.extra.unshift({task:'Ilisan ang gripo',by:'Maria S.',before:S.job.before,after:S.job.after});
+      S.job.status='done';render();toast('Na-confirm ni Maria. Nidugang ang imong trabaho.');break;
+  }
+});
+phone.addEventListener('keydown',e=>{
+  const pin=e.target.closest&&e.target.closest('[data-pin]');
+  if(pin&&(e.key==='Enter'||e.key===' ')){e.preventDefault();S.sel=pin.dataset.pin;showSheet()}
+});
+phone.addEventListener('input',e=>{
+  if(e.target.id==='r-quote'){S.rate.quote=e.target.value;$('#rate-out').innerHTML=rateOut()}
+});
+phone.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='r-svc'){S.rate.svc=t.value;S.rate.task=0;render()}
+  else if(t.id==='r-task'){S.rate.task=parseInt(t.value,10);$('#rate-out').innerHTML=rateOut()}
+  else if(t.dataset&&t.dataset.photo&&t.files&&t.files[0]){
+    const which=t.dataset.photo, rd=new FileReader();
+    rd.onload=()=>{S.job[which]=rd.result;render()};rd.readAsDataURL(t.files[0]);
+  }
+});
+render();
+</script>
+
+</body></html>
