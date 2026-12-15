@@ -525,7 +525,7 @@ export default function OnboardingScreen() {
               {workerListings.map((worker) => <View key={worker.user_id} style={styles.listingCard}><View style={styles.listingHeader}><Text style={styles.cardTitle}>{worker.display_name}</Text><Text style={styles.smallMuted}>{worker.availability === 'available' ? 'Available' : 'Busy'}</Text></View><Text style={styles.smallMuted}>{worker.trade} · {worker.price_range}</Text>{worker.service_area ? <Text style={styles.smallMuted}>Approximate area: {SERVICE_AREAS.find((area) => area.id === worker.service_area)?.label ?? 'Service area'}</Text> : null}{worker.skills ? <Text style={styles.smallMuted}>{worker.skills}</Text> : null}{worker.introduction ? <Text style={styles.listingIntro}>{worker.introduction}</Text> : null}</View>)}
               {supabase ? <Button label={listingsLoading ? 'Refreshing…' : 'Refresh worker listings'} secondary onPress={() => { void loadWorkerListings(); }} /> : null}
             </> : null}
-            <View style={styles.phaseTag}><Text style={styles.phaseTagText}>NEXT: REAL MAP + LOCATION PRIVACY</Text></View>
+            <View style={styles.phaseTag}><Text style={styles.phaseTagText}>NEXT: ANDROID LOCATION PRIVACY CHECK</Text></View>
             <Button label="Back to start" secondary onPress={reset} />
             {supabase ? <Button label="Sign out" secondary onPress={signOut} /> : null}
           </>}
