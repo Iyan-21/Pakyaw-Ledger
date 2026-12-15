@@ -12,22 +12,47 @@ The demo is local-only: accounts and profile details are held temporarily in scr
 
 The provided HTML mockup is preserved in [`docs/Pakyaw-Ledger-Reference-Mockup.html`](docs/Pakyaw-Ledger-Reference-Mockup.html) as a design reference. The mobile UI is built with React Native and Expo Router, not by embedding that HTML.
 
-## Run the demo
+## Demo day setup
 
-Requirements: Node.js LTS and npm. To preview in a browser:
+This branch is the fallback for the Phase 1 demo. It does not require Supabase, API keys, or accounts with an external service. The signup flows use temporary in-app state; refreshing or restarting the app clears the demo data.
+
+### Requirements
+
+- Node.js LTS and npm
+- The repository cloned to your computer
+- For the browser demo: a current browser
+- For Expo Go: Expo Go installed on an Android phone and the computer and phone on the same network (or use the tunnel option shown by Expo if the network blocks local connections)
+
+### Install and run in a browser
+
+Open a terminal in the repository folder and run:
 
 ```bash
-npm install
+npm ci
 npm run web
 ```
 
-To open the native app through Expo Go or a development build:
+Open the local URL printed by Expo in your browser. Keep the terminal running while presenting.
+
+### Run on a phone with Expo Go
+
+From the repository folder, run:
 
 ```bash
+npm ci
 npm start
 ```
 
-Then scan the QR code with Expo Go on Android. Native builds require the Android development tools described in the [Expo setup guide](https://docs.expo.dev/get-started/set-up-your-environment/).
+Scan the displayed QR code with Expo Go on Android. Keep the development server running. If the phone cannot connect, check that both devices are on the same network, or select Expo's tunnel connection option.
+
+### What this demo does and does not do
+
+- Homeowner and worker onboarding flows are clickable.
+- Worker profile and location-choice data are temporary demo state and are not saved to an account or database.
+- Any displayed map/pin is illustrative. It does not use GPS, request location permission, or represent a saved coordinate.
+- There is no Supabase project, real authentication, persistent storage, real map, live location sharing, or location privacy enforcement in this prototype.
+
+For Android native build setup, use the [Expo environment setup guide](https://docs.expo.dev/get-started/set-up-your-environment/). If a native Android build fails, use the browser or Expo Go instructions above for the demo; those do not require building a standalone Android app.
 
 ## Phase status
 
