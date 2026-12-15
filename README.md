@@ -38,7 +38,7 @@ Copy `.env.example` to `.env` and add the Supabase Project URL plus publishable 
 - **Job proof:** before/after photos, homeowner confirmation → Completed
 - **Mapa:** homeowner map with blurred pins, trade / Available / favorites filters
 - **Presyo:** fair price estimator (too low / fair / too high)
-- **Trust extras:** public worker profile, ratings after confirmed jobs, favorites, arrival confirm, “Ibahagi sa pamilya” share sheet
+- **Trust extras:** public worker profile, ratings after confirmed jobs, favorites, arrival confirm, “Ibahagi sa pamilya” share sheet, user reports
 - **Language & theme:** Bisaya (default) / Tagalog / English; light / dark
 
 ### What it does not claim yet
@@ -65,6 +65,7 @@ If migration 6 is missing, favorites / reviews / arrival / blurred map pins will
 - Live location privacy (GPS remains off): [`docs/live-location-privacy-design.md`](docs/live-location-privacy-design.md)
 - Phase 3 requests: [`docs/phase3-service-requests.md`](docs/phase3-service-requests.md)
 - Phase 4 photo proof: [`docs/phase4-job-proof.md`](docs/phase4-job-proof.md)
+- Phase 5 trust extras: [`docs/phase5-trust-extras.md`](docs/phase5-trust-extras.md)
 
 ## Phase status
 
@@ -74,6 +75,6 @@ If migration 6 is missing, favorites / reviews / arrival / blurred map pins will
 | 2 Profiles, availability, zones, privacy safeguards | Done (GPS off) |
 | 3 Service requests | Done |
 | 4 Before/after photo proof + homeowner confirm | Done |
-| 5 Language/theme, Presyo, Mapa blur, profile/ratings, favorites, arrival, share | App wired; apply migration 6 if not already |
+| 5 Language/theme, Presyo, Mapa blur, profile/ratings, favorites, arrival, share, reports | Done (migration 6 applied; smoke test passed) |
 
 Keep secrets out of Git.
