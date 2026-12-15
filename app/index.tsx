@@ -47,6 +47,8 @@ export default function OnboardingScreen() {
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [availability, setAvailability] = useState<Availability>('available');
   const [authMode, setAuthMode] = useState<'sign-up' | 'sign-in'>('sign-up');
+  const [authMessage, setAuthMessage] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
   const [workerListings, setWorkerListings] = useState<WorkerListing[]>([]);
   const [listingsLoading, setListingsLoading] = useState(false);
   const [listingsError, setListingsError] = useState('');
@@ -135,10 +137,23 @@ export default function OnboardingScreen() {
   }
 
   async function createDemoAccount() {
+    if (authLoading) return;
+    setAuthLoading(true);
+    try {
+      await submitAccount();
+    } catch (error) {
+      setAuthMessage(`Request failed: ${error instanceof Error ? error.message : 'Check your connection and try again.'}`);
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  async function submitAccount() {
     if ((authMode === 'sign-up' && !name.trim()) || !email.includes('@') || password.length < 8) {
-      Alert.alert('Check your details', authMode === 'sign-up' ? 'Enter your name, a valid email, and a password with at least 8 characters.' : 'Enter a valid email and your password (at least 8 characters).');
+      setAuthMessage(authMode === 'sign-up' ? 'Enter your name, a valid email, and a password with at least 8 characters.' : 'Enter a valid email and your password (at least 8 characters).');
       return;
     }
+    setAuthMessage('');
     if (supabase) {
       if (authMode === 'sign-up') {
         const { data, error } = await supabase.auth.signUp({
@@ -147,24 +162,24 @@ export default function OnboardingScreen() {
           options: { data: { role, display_name: name.trim() } },
         });
         if (error) {
-          Alert.alert('Could not create account', error.message);
+          setAuthMessage(`Could not create account: ${error.message}`);
           return;
         }
         if (!data.session || !data.user) {
-          Alert.alert('Check your email', 'Supabase requires email confirmation before sign-in. Confirm your email, then return here and choose Sign in.');
+          setAuthMessage('Signup request received. If this is a new address, confirm it from your email before signing in. If it is already registered, Supabase will not create a duplicate account—use Sign in instead. Check spam if you expected a confirmation email.');
           setAuthMode('sign-in');
           return;
         }
         try {
           await ensureAccountProfile(data.user.id, role, name);
         } catch (profileError) {
-          Alert.alert('Account created, profile setup failed', profileError instanceof Error ? profileError.message : 'Try signing in again.');
+          setAuthMessage(`Account created, but profile setup failed: ${profileError instanceof Error ? profileError.message : 'Try signing in again.'}`);
           return;
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error || !data.user) {
-          Alert.alert('Could not sign in', error?.message ?? 'Please try again.');
+          setAuthMessage(`Could not sign in: ${error?.message ?? 'Please try again.'}`);
           return;
         }
         const accountRole = data.user.user_metadata?.role === 'worker' ? 'worker' : 'homeowner';
@@ -172,7 +187,7 @@ export default function OnboardingScreen() {
         try {
           await ensureAccountProfile(data.user.id, accountRole, accountName || 'Neighbor');
         } catch (profileError) {
-          Alert.alert('Profile setup failed', profileError instanceof Error ? profileError.message : 'Please try again.');
+          setAuthMessage(`Profile setup failed: ${profileError instanceof Error ? profileError.message : 'Please try again.'}`);
           return;
         }
         setRole(accountRole);
@@ -184,7 +199,7 @@ export default function OnboardingScreen() {
             .eq('user_id', data.user.id)
             .maybeSingle();
           if (workerReadError) {
-            Alert.alert('Could not load worker profile', workerReadError.message);
+            setAuthMessage(`Could not load worker profile: ${workerReadError.message}`);
             return;
           }
           if (workerProfile) {
@@ -366,8 +381,9 @@ export default function OnboardingScreen() {
             <Field label="Email address" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" />
             <Field label="Password" value={password} onChangeText={setPassword} placeholder={authMode === 'sign-in' ? 'Your password' : 'At least 8 characters'} secureTextEntry />
             {!supabase ? <View style={styles.notice}><Text style={styles.noticeIcon}>ℹ</Text><Text style={styles.noticeText}>Supabase is not configured. This will continue in local demo mode.</Text></View> : null}
-            <Button label={authMode === 'sign-in' ? 'Sign in' : 'Create account'} onPress={createDemoAccount} />
-            {supabase ? <Button label={authMode === 'sign-in' ? 'Need an account? Sign up' : 'Already have an account? Sign in'} secondary onPress={() => setAuthMode(authMode === 'sign-in' ? 'sign-up' : 'sign-in')} /> : null}
+            <Button label={authLoading ? authMode === 'sign-in' ? 'Signing in…' : 'Creating account…' : authMode === 'sign-in' ? 'Sign in' : 'Create account'} onPress={createDemoAccount} disabled={authLoading} />
+            {authMessage ? <View style={styles.notice}><Text style={styles.noticeText}>{authMessage}</Text></View> : null}
+            {supabase ? <Button label={authMode === 'sign-in' ? 'Need an account? Sign up' : 'Already have an account? Sign in'} secondary disabled={authLoading} onPress={() => { setAuthMessage(''); setAuthMode(authMode === 'sign-in' ? 'sign-up' : 'sign-in'); }} /> : null}
           </>}
 
           {screen === 'worker' && <>
@@ -436,8 +452,8 @@ function Field({ label, ...props }: React.ComponentProps<typeof TextInput> & { l
   return <View style={styles.field}><Text style={styles.label}>{label}</Text><TextInput placeholderTextColor="#71837D" style={[styles.input, props.multiline && styles.multiline]} accessibilityLabel={label} {...props} /></View>;
 }
 
-function Button({ label, onPress, secondary, color }: { label: string; onPress: () => void; secondary?: boolean; color?: string }) {
-  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.button, secondary && styles.buttonSecondary, color && !secondary && { backgroundColor: color }, pressed && styles.pressed]}><Text style={[styles.buttonText, secondary && styles.buttonSecondaryText]}>{label}</Text></Pressable>;
+function Button({ label, onPress, secondary, color, disabled }: { label: string; onPress: () => void; secondary?: boolean; color?: string; disabled?: boolean }) {
+  return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.button, secondary && styles.buttonSecondary, color && !secondary && { backgroundColor: color }, pressed && styles.pressed, disabled && { opacity: 0.55 }]}><Text style={[styles.buttonText, secondary && styles.buttonSecondaryText]}>{label}</Text></Pressable>;
 }
 
 function Progress({ step, total }: { step: number; total: number }) {
