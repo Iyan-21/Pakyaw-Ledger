@@ -59,8 +59,9 @@ For Android native build setup, use the [Expo environment setup guide](https://d
 ## Phase status
 
 - **Phase 1:** local demo onboarding and worker profile/location-choice flow.
-- **Phase 2 foundation:** initial Supabase profiles, worker listings, availability, and private location-preference schema is in [`supabase/migrations/20261215000100_phase2_profiles_and_availability.sql`](supabase/migrations/20261215000100_phase2_profiles_and_availability.sql). It has not been applied to or verified against the team project, and the app is not connected to Supabase yet.
-- **Still to do:** apply and verify the migration, implement real authentication and RLS checks, and design the real map and privacy-safe location service before enabling GPS or live sharing.
+- **Phase 2 foundation:** initial Supabase profiles, worker listings, availability, and private location-preference schema is in [`supabase/migrations/20261215000100_phase2_profiles_and_availability.sql`](supabase/migrations/20261215000100_phase2_profiles_and_availability.sql). The team reports applying it; the SQL Editor confirms all three tables have RLS enabled and policies. User-level access behavior still needs testing.
+- **Supabase client setup:** the app client is in [`lib/supabase.ts`](lib/supabase.ts). Copy `.env.example` to `.env` and add the Project URL and publishable key from Supabase. These are client-side values, not passwords; never use a secret/service-role key in the app. The current onboarding still uses local demo account state until authentication is integrated.
+- **Still to do:** complete Supabase authentication and profile integration, test allowed and denied access with separate accounts, and design the real map and privacy-safe location service before enabling GPS or live sharing.
 - UI copy is English for this first prototype. Bisaya and Tagalog translations are planned for a later iteration.
 - Dark theme support and on-device persistence are not implemented yet.
 
